@@ -1,0 +1,15 @@
+# SDS-L01.13 — Ensayo visual comercial
+28/11/2026. **GUARDADO EN R1 / NO PUBLICADO / APROBACIÓN VISUAL PENDIENTE.**
+Operador aprobó trasladar el ensayo independiente de Preguntas y Envío rastreable al tema R1. Este frente es estrictamente comercial. MANDO ENSAMBLE SFY PD y WORK mantienen el ensamble operativo.
+
+## Contrato
+- Preguntas: con request.design_mode y configuración editorial válida, mostrar el acceso visual con texto, iconos y CSS existentes. Botón del editor abre questions-preview, no support. La condición productiva original (faq.contact.enabled=true y contextual_support_ready=true) y destino support se preservan.
+- Slide questions-preview: sibling de los slides existentes dentro del article R1, render exclusivamente en request.design_mode. Muestra producto e imagen actuales, oferta inicial como ejemplo (no seguimiento dinámico), fieldset e inputs y botón deshabilitados; sin form, nombres de campos, enlaces, JS, llamadas de red o admisión. Usa motor data-sds-screen existente y CSS de consulta.
+- Rastreo: conservar condición original de admisión por shop.metafields.custom.sds_tracking_ready boolean true y página disponible. El ensayo de editor ya existente añade representación deshabilitada del destino Estado de mi compra. Sin cambio de enlace real ni gate.
+- No parámetro de URL público, no cambios de metacampos, no activación de puertos, no duplicación de tema. No intervenir tema reservado a WORK.
+
+## Evidencia
+R1 MAIN 191487017159; preflight pending=[]; tracking_ready ausente y FAQ contact.enabled=false. Fuente del ensayo HTML independiente revisada antes de implementación. Cuatro archivos y solo cuatro: sections/sds-native-product.liquid (una llamada de render tras sds-commercial-screens), snippets/sds-product-questions.liquid, snippets/sds-questions-preview.liquid (nuevo), snippets/sds-tracking-info.liquid. Readback 12/12 controles estáticos (scope, gate público FAQ, gate editor, destino separado, destino productivo, sibling, sin form/enlace, inputs deshabilitados, gate rastreo, destino demo deshabilitado, cotización habilitada conservada, adaptador rastreo deshabilitado). Commit Shopify 37a18bc987d355a15c1043e209f24a3d63c829a7; pending=[], pushErrors=[], awaitingPublish exactamente cuatro archivos. No theme_publish. Captura móvil devolvió previewUrl:null y metadatos; no se certificó imagen ni interacción del editor. No se modificaron archivos del router, soporte, cotización ni conexiones. Sin merge.
+
+## Próxima puerta
+Publicación solo con autorización específica y preflight de todos los awaitingPublish; comprobar ausencia de ambos accesos no admitidos en storefront. En Shopify Admin > Tienda online > Temas > R1 > Personalizar, seleccionar el producto LED 50M. Verificar editor: Preguntas, botón Hacer una pregunta, slide de muestra y vuelta; bloque de envío, acceso verde, slide de seguimiento y destino deshabilitado. No introducir datos ni realizar cotizaciones como parte del ensayo. Registrar aprobación visual del operador. La certificación de puertos y habilitación real sigue correspondiendo a MANDO/WORK.
