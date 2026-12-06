@@ -14,4 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify exact browser source syntax
+        run: node --check shopify/assets/sds-tracking-preview.js && node --check shopify/assets/sds-tracking-public-02a.js
       - run: node --test construction/sds-log-public-02a/adapter.test.mjs
