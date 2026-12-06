@@ -1,7 +1,8 @@
 {{ 'sds-tracking.css' | asset_url | stylesheet_tag }}
 {{ 'sds-shared-tabbar.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'sds-tracking-public-02a.js' | asset_url }}" defer></script>
 <script src="{{ 'sds-tracking-preview.js' | asset_url }}" defer></script>
-<section class="tracking-body" data-empty-image="{{ 'sds-tracking-empty.svg' | asset_url }}" data-missing-image="{% if section.settings.not_found_image != blank %}{{ section.settings.not_found_image | image_url: width: 900 }}{% endif %}" aria-label="Seguimiento seguro">
+<section class="tracking-body" data-tracking-enabled="true" data-tracking-installation="00000000-0000-4000-8000-000000000003" data-empty-image="{{ 'sds-tracking-empty.svg' | asset_url }}" data-missing-image="{% if section.settings.not_found_image != blank %}{{ section.settings.not_found_image | image_url: width: 900 }}{% endif %}" aria-label="Seguimiento seguro">
 <header class="tracking-header">
     <button id="trackingMenuButton" class="tracking-header__control" type="button" aria-label="Abrir menú" aria-controls="trackingDrawer" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -52,13 +53,12 @@
       <p>Consultá las novedades públicas de tu envío de manera segura.</p>
     </section>
 
-    <form id="trackingSearchForm" class="tracking-search" novalidate>
-      <input id="trackingId" name="access" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="43" placeholder="Clave de acceso segura" aria-label="Clave de acceso segura de seguimiento" disabled />
+    <form id="trackingSearchForm" class="tracking-search" method="post" novalidate>
+      <input id="trackingId" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" placeholder="ID logístico SDS" aria-label="ID logístico SDS de seguimiento" aria-describedby="trackingStatus" disabled />
       <button id="trackingSubmit" type="submit" disabled>Buscar</button>
     </form>
 
-    <p id="trackingDemoBanner" class="tracking-demo-banner" hidden>VISTA DE PRUEBA · Los datos no corresponden a pedidos reales.</p>
-    <p id="trackingStatus" class="tracking-status" role="status" aria-live="polite"></p>
+    <p id="trackingStatus" class="tracking-status" role="status" aria-live="polite" aria-atomic="true"></p>
     <section class="tracking-empty" aria-label="Estado inicial de seguimiento" data-tracking-state="empty">
       <img src="{{ 'sds-tracking-empty.svg' | asset_url }}" alt="Ilustración de una persona buscando información de seguimiento con binoculares" />
     </section>
@@ -74,7 +74,7 @@
       </button>
     </div>
 
-    <section id="trackingResults" class="tracking-results" aria-live="polite" aria-label="Información del pedido" hidden></section>
+    <section id="trackingResults" class="tracking-results" aria-label="Información del pedido" hidden></section>
   </div>
 
 
