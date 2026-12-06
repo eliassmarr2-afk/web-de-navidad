@@ -4,7 +4,7 @@
 (function(global){
 "use strict";
 const ENDPOINT="https://srdbmitnmaifcgpryvzm.supabase.co/functions/v1/sds-log-public-02a-lab";
-const ORIGIN="https://santadelsur.store";
+const ORIGINS=Object.freeze({"https://santadelsur.store":"00000000-0000-4000-8000-000000000003","https://b06xsm-bh.myshopify.com":"00000000-0000-4000-8000-000000000007"});
 const SYNTHETIC_KEY="00000000-0000-4000-8000-000000000003";
 const STATES=["received","dispatched","in_transit","delivered"];
 const CARRIERS=["Correo Argentino","Andreani","OCA","Urbano","Envío propio"];
@@ -33,7 +33,7 @@ function parse(p){
  return Object.freeze({status:"FOUND",projection:Object.freeze({logistics:Object.freeze({lifecycleStatus:p.lifecycle_status,updatedAt:p.status_changed_at,deliveredAt:p.delivered_at,carrierLabel:p.carrier_label,trackingNumber:null,trackingUrl:null,promiseLabel:p.shipping_promise_label,deliveryMinDays:a,deliveryMaxDays:b,deliveryTimeBand:p.delivery_time_band,observations:Object.freeze(items),hasMoreObservations:false})})});
 }
 function createAdapter(config,{fetchImpl=global.fetch}={}){
- const enabled=config?.enabled===true&&config?.labPreview===true&&config?.origin===ORIGIN&&config?.endpoint===ENDPOINT&&config?.publicInstallationKey===SYNTHETIC_KEY&&typeof fetchImpl==="function";
+ const enabled=config?.enabled===true&&config?.labPreview===true&&Object.hasOwn(ORIGINS,config?.origin)&&config?.endpoint===ENDPOINT&&config?.publicInstallationKey===SYNTHETIC_KEY&&typeof fetchImpl==="function";
  let busy=false;
  return Object.freeze({enabled,async lookup(raw,{signal}={}){
   if(!enabled)return state("UNAVAILABLE");
@@ -42,7 +42,7 @@ function createAdapter(config,{fetchImpl=global.fetch}={}){
   if(busy||signal?.aborted)return state("ERROR");
   busy=true;
   try{
-   const response=await fetchImpl(ENDPOINT,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({public_installation_key:SYNTHETIC_KEY,tracking_reference:ref})});
+   const response=await fetchImpl(ENDPOINT,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({public_installation_key:ORIGINS[config.origin],tracking_reference:ref})});
    if(response.status===404)return state("NOT_FOUND");
    if(response.status===429)return state("RATE_LIMITED");
    if(response.status===503)return state("UNAVAILABLE");
