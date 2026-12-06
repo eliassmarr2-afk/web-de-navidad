@@ -1,12 +1,18 @@
-/* SDS-LOG-01 | The INDUMENTARY tracking design with BC-02-safe data.
- * Real lookup: capability-only public reader, default disabled until site
- * installation and safe delivery are certified. Preview: synthetic only.
- * No order/customer/commerce data is returned by the public reader.
- */
-
+/* SDS-LOG-P05A | isolated tracking assembly; no commercial gate. */
+(()=>{
+"use strict";
+/* SDS-LOG-PUBLIC-02A ADAPTER: single independent SDS contract. */
+const {createAdapter:createPublicTrackingAdapter,normalizeReference}=globalThis.SDSLogistics02A||{createAdapter:()=>Object.freeze({enabled:false,lookup:async()=>({status:"UNAVAILABLE"})}),normalizeReference:()=>null};
+(()=>{
 const by=id=>document.getElementById(id);
-const adapter=Object.freeze({enabled:false,lookup:async()=>({status:'UNAVAILABLE'})});
-const preview=new URLSearchParams(window.location.search).get("vista")==="demo";
+const root=document.querySelector(".tracking-body");
+const adapter=createPublicTrackingAdapter({
+  enabled:root?.dataset.trackingEnabled==="true",
+  labPreview:new URLSearchParams(window.location.search).get("sds_log_lab")==="1" && String(window.Shopify?.theme?.id)==="191621038279" && String(window.Shopify?.theme?.role).toLowerCase()==="unpublished",
+  origin:window.location.origin,
+  endpoint:"https://srdbmitnmaifcgpryvzm.supabase.co/functions/v1/sds-log-public-02a-lab",
+  publicInstallationKey:root?.dataset.trackingInstallation||""
+});
 const STATES=["received","dispatched","in_transit","delivered"];
 const TEXT={
   received:["Recibido","Tu pedido ingresó a nuestro circuito logístico."],
@@ -17,7 +23,7 @@ const TEXT={
 const els={
   form:by("trackingSearchForm"),input:by("trackingId"),
   submit:by("trackingSubmit"),status:by("trackingStatus"),
-  demo:by("trackingDemoBanner"),empty:document.querySelector(".tracking-empty"),
+  empty:document.querySelector(".tracking-empty"),
   help:document.querySelector(".tracking-help-row"),results:by("trackingResults"),
   drawer:by("trackingDrawer"),backdrop:by("trackingDrawerBackdrop"),
   menu:by("trackingMenuButton"),close:by("trackingDrawerClose"),
@@ -26,9 +32,9 @@ const els={
 const illustration=els.empty?.querySelector("img");
 const INITIAL=document.querySelector(".tracking-body")?.dataset.emptyImage||"";
 const NOT_FOUND=document.querySelector(".tracking-body")?.dataset.missingImage||"";
-const DEMO_ACCESS="C-1111";
-const DEMO_NOT_FOUND=new Set(["A1111","B1111"]);
 let loading=false;
+let generation=0;
+let pendingController=null;
 function node(tag,className,value){
   const e=document.createElement(tag);
   if(className)e.className=className;
@@ -57,14 +63,6 @@ function slot(body,area){
   const e=node("div","tracking-public-incident");e.hidden=true;
   e.dataset.publicIncidentSlot=area;body.append(e);return e;
 }
-function demoIncident(area,title,message){
-  // Never used for backend payloads. Synthetic preview-only evidence.
-  const element=els.results?.querySelector('[data-public-incident-slot="'+area+'"]');
-  if(!element)return;
-  element.dataset.severity="warning";
-  element.replaceChildren(node("strong","tracking-public-incident__title",title),node("span","tracking-public-incident__body",message));
-  element.hidden=false;
-}
 function showState(state){
   els.results?.replaceChildren();
   if(els.results)els.results.hidden=true;
@@ -72,13 +70,15 @@ function showState(state){
   if(els.help)els.help.hidden=false;
   if(illustration){
     const missing=state==="NOT_FOUND";
-    illustration.src=missing?NOT_FOUND:INITIAL;
+    illustration.src=missing?(NOT_FOUND||INITIAL):INITIAL;
     illustration.alt=missing?"Ilustración de seguimiento no encontrado":"Ilustración de una persona buscando información de seguimiento con binoculares";
   }
   const message={
-    EMPTY:preview?"Vista de prueba: usá C-1111 para ver una consulta exitosa; A1111 para una no encontrada.":"",
-    NOT_FOUND:"No encontramos un seguimiento válido con ese acceso.",
-    UNAVAILABLE:"El seguimiento real todavía no está habilitado. Estamos preparando la conexión segura.",
+    EMPTY:"Entorno de prueba: utilizá exclusivamente IDs sintéticos.",
+    LOADING:"Consultando...",
+    NOT_FOUND:"No encontramos un seguimiento válido con ese ID logístico.",
+    UNAVAILABLE:"El seguimiento está en etapa de prueba y no se encuentra habilitado para pedidos reales.",
+    RATE_LIMITED:"Se alcanzó el límite de consultas de prueba. Intentá más tarde.",
     ERROR:"No pudimos consultar el seguimiento en este momento. Intentá nuevamente."
   }[state]||"";
   if(els.status)els.status.textContent=message;
@@ -88,7 +88,7 @@ function showFound(result){
   if(!g||!STATES.includes(g.lifecycleStatus)){showState("ERROR");return;}
   const stepIndex=STATES.indexOf(g.lifecycleStatus);
   const first=card("Estado de tu pedido",g.updatedAt,"logistics");
-  const timeline=node("ol","tracking-timeline");timeline.setAttribute("aria-label","Estados logísticos del pedido");
+  const timeline=node("ol","tracking-timeline");timeline.setAttribute("aria-label","Estados logísticos del pedido");timeline.setAttribute("role","list");
   STATES.forEach((id,index)=>{
     const [title,subtitle]=TEXT[id];
     const cls=index<stepIndex?"is-complete":index===stepIndex?"is-current":"is-pending";
@@ -96,7 +96,7 @@ function showFound(result){
       node("span","tracking-timeline__node"),
       node("p","tracking-timeline__title",title),
       node("p","tracking-timeline__subtitle",subtitle));
-    item.dataset.lifecycleStatus=id;timeline.append(item);
+    item.dataset.lifecycleStatus=id;if(index===stepIndex)item.setAttribute("aria-current","step");timeline.append(item);
   });
   first.body.append(timeline);
   // BC-02 supplies PUBLIC observation bodies; the most recent may be rendered
@@ -128,7 +128,7 @@ function showFound(result){
   slot(second.body,"shipment");
   const third=card("Actualizaciones del envío",g.updatedAt,"updates");
   if(publicNotes.length){
-    const ul=node("ul","tracking-public-notes");
+    const ul=node("ul","tracking-public-notes");ul.setAttribute("role","list");
     for(const note of publicNotes){
       ul.append(put(node("li",""),node("span","",note.body),node("small","",stamp(note.createdAt))));
     }
@@ -158,26 +158,11 @@ function showFound(result){
   fourth.body.append(actions);
   slot(fourth.body,"support");
   els.results?.replaceChildren(first.article,second.article,third.article,fourth.article);
-  if(preview){
-    demoIncident("shipment","Ejemplo de incidencia","El transportista notificó una reprogramación. Este mensaje es de demostración.");
-  }
   if(els.results)els.results.hidden=false;
   if(els.empty)els.empty.hidden=true;
   if(els.help)els.help.hidden=true;
-  if(els.status)els.status.textContent=preview?"Resultado ficticio de demostración.":"Consulta realizada correctamente.";
+  if(els.status)els.status.textContent="Consulta de prueba realizada correctamente.";
 }
-const synthetic=Object.freeze({
-  status:"FOUND",
-  projection:{logistics:{
-    lifecycleStatus:"in_transit",
-    updatedAt:"2026-11-20T12:00:00-03:00",
-    deliveredAt:null,carrierLabel:"Transportista de demostración",trackingNumber:"DEMO-1111",
-    trackingUrl:null,promiseLabel:"Entrega estimada (ejemplo)",deliveryMinDays:null,deliveryMaxDays:null,
-    deliveryTimeBand:"14:00–18:00 (ejemplo)",
-    observations:[{body:"Tu envío presenta una actualización logística de ejemplo.",createdAt:"2026-11-20T12:00:00-03:00"}],
-    hasMoreObservations:false
-  }}
-});
 function setDrawer(isOpen){
   els.drawer?.classList.toggle("is-open",isOpen);
   els.backdrop?.classList.toggle("is-open",isOpen);
@@ -200,42 +185,61 @@ document.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&els.drawer?.classList.contains("is-open"))setDrawer(false);
 });
 els.unknown?.addEventListener("click",()=>{window.location.assign("/pages/soporte");});
-if(preview){
-  if(els.demo)els.demo.hidden=false;
-  if(els.input){
-    els.input.disabled=false;els.input.type="text";els.input.maxLength=100;
-    els.input.placeholder="ID de prueba: C-1111";
-    els.input.setAttribute("aria-label","ID de seguimiento de demostración");
-    els.input.name="demo_tracking_id";
-  }
-  if(els.submit)els.submit.disabled=false;
-  showState("EMPTY");
-}else if(adapter.enabled){
-  if(els.input)els.input.disabled=false;
-  if(els.submit)els.submit.disabled=false;
-  showState("EMPTY");
-}else{showState("UNAVAILABLE");}
+// Attach listeners before enabling input. No named successful control or URL credential.
+function setReady(){
+  if(els.input){els.input.value="";els.input.disabled=!adapter.enabled;els.input.setAttribute("aria-invalid","false");}
+  if(els.submit)els.submit.disabled=!adapter.enabled;
+  els.form?.setAttribute("aria-busy","false");
+  showState(adapter.enabled?"EMPTY":"UNAVAILABLE");
+}
+function clearSensitive(){
+  generation++;
+  pendingController?.abort();
+  pendingController=null;
+  loading=false;
+  setReady();
+}
+els.input?.addEventListener("input",()=>{
+  if(!loading){els.input.setAttribute("aria-invalid","false");showState("EMPTY");}
+});
 els.form?.addEventListener("submit",async event=>{
   event.preventDefault();
-  if(loading)return;
-  if(preview){
-    const id=String(els.input?.value||"").trim().toUpperCase();
-    if(!id){showState("EMPTY");return;}
-    if(id===DEMO_ACCESS){showFound(synthetic);return;}
-    showState(DEMO_NOT_FOUND.has(id)?"NOT_FOUND":"NOT_FOUND");return;
-  }
-  if(!adapter.enabled)return;
-  // Access is a single-use in-memory form value. No URL, logs or storage.
-  const access=String(els.input?.value||"").trim();
+  if(loading||!adapter.enabled)return;
+  const reference=normalizeReference(els.input?.value||"");
   if(els.input)els.input.value="";
-  if(!/^[A-Za-z0-9_-]{43}$/.test(access)){showState("NOT_FOUND");return;}
+  if(!reference){
+    els.input?.setAttribute("aria-invalid","true");
+    showState("NOT_FOUND");return;
+  }
+  const current=++generation;
+  const controller=new AbortController();
+  pendingController=controller;
   loading=true;
+  if(els.input){els.input.disabled=true;els.input.setAttribute("aria-invalid","false");}
   if(els.submit)els.submit.disabled=true;
-  if(els.status)els.status.textContent="Consultando...";
+  els.form?.setAttribute("aria-busy","true");
+  showState("LOADING");
+  const timer=setTimeout(()=>controller.abort(),15000);
   try{
-    const result=await adapter.lookup(access);
+    const result=await adapter.lookup(reference,{signal:controller.signal});
+    if(current!==generation)return;
+    if(controller.signal.aborted){showState("ERROR");return;}
     if(result.status==="FOUND")showFound(result);
     else showState(result.status);
-  }catch{showState("ERROR");}
-  finally{loading=false;if(els.submit)els.submit.disabled=false;}
+  }catch{if(current===generation)showState("ERROR");}
+  finally{
+    clearTimeout(timer);
+    if(current===generation){
+      pendingController=null;loading=false;
+      if(els.input)els.input.disabled=false;
+      if(els.submit)els.submit.disabled=false;
+      els.form?.setAttribute("aria-busy","false");
+    }
+  }
 });
+window.addEventListener("pagehide",clearSensitive);
+window.addEventListener("pageshow",event=>{if(event.persisted)clearSensitive();});
+setReady();
+
+})();
+})();
