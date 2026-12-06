@@ -1,0 +1,19 @@
+name: SDS LOG PUBLIC 02A unpublished browser
+on:
+  push:
+    branches: [construction/sds-log-public-02a]
+    paths: ['.github/workflows/sds-log-public-02a-browser.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - run: npx playwright install chromium --with-deps
+      - run: node construction/sds-log-public-02a/shopify-preview.test.mjs
