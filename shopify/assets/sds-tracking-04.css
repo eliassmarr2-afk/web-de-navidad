@@ -17,3 +17,5 @@
 .tracking-commercial-privacy{display:flex;align-items:center;gap:9px;padding:14px 18px;margin:0;color:#777;font-size:12px;line-height:1.5}
 .tracking-commercial-empty{padding:14px 18px;margin:0;color:#666;font-size:13px}
 @media(max-width:380px){.tracking-commercial-product{grid-template-columns:64px minmax(0,1fr) auto;gap:9px;padding:14px 12px}.tracking-commercial-image{width:64px;height:64px}}
+
+.tracking-commercial-delivery-icon svg{width:22px;height:22px}.tracking-commercial-privacy svg{width:16px;height:16px;flex:none}
