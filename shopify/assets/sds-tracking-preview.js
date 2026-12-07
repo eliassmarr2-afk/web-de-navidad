@@ -146,7 +146,7 @@ function showState(state){
   }[state]||"";
   if(els.status)els.status.textContent=message;
 }
-
+function showFound(result){
 function commercialCatalog(){
  try{const raw=JSON.parse(by("trackingCommercialCatalog")?.textContent||"[]");return Array.isArray(raw)?raw:[];}catch{return [];}
 }
@@ -202,8 +202,6 @@ function commercialCards(c){
  delivery.body.append(recipient,put(node("div","tracking-commercial-delivery-row"),put(node("span","tracking-commercial-delivery-icon"),commercialIcon("house")),location),put(node("p","tracking-commercial-privacy"),commercialIcon("lock"),node("span","","Protegemos tus datos personales durante el seguimiento.")));
  return [products.article,delivery.article];
 }
-
-function showFound(result){
   const g=result?.projection?.logistics;
   if(!g||!STATES.includes(g.lifecycleStatus)){showState("ERROR");return;}
   const stepIndex=STATES.indexOf(g.lifecycleStatus);
@@ -246,6 +244,7 @@ function showFound(result){
     link.href=g.trackingUrl;link.target="_blank";link.rel="noopener noreferrer";second.body.append(link);
   }
 
+  const commercialCardsForOrder=commercialCards(result?.projection?.commercial);
   const third=card("Actualizaciones del envío",g.updatedAt,"updates");
   const rows=historyRows(g);
   if(rows.length){
@@ -281,7 +280,7 @@ function showFound(result){
   fourth.body.append(actions);
 
   const notice=buildNotice(g);
-  els.results?.replaceChildren(...[notice,first.article,second.article,...commercialCards(result.projection.commercial),third.article,fourth.article].filter(Boolean));
+  els.results?.replaceChildren(...[notice,first.article,second.article,...commercialCardsForOrder,third.article,fourth.article].filter(Boolean));
   const attention=g.incident?.state==="active"?g.incident.openedAt:"";
   const key=publicNotes.length?JSON.stringify([publicNotes[0].createdAt,publicNotes[0].body]):"";
   const shouldOpen=!!notice&&((!!key&&key!==lastAttention)||(!!attention&&attention!==lastActiveIncident));
