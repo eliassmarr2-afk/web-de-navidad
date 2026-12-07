@@ -12,6 +12,16 @@ const adapter=createPublicTrackingAdapter({
  endpoint:"https://bnatbusjdomvnsurgtja.supabase.co/functions/v1/sds-log-public-v1",
  publicInstallationKey:root?.dataset.trackingInstallation||""
 });
+// Email deep link uses the existing SDS reference, never a query parameter.
+function consumeMailReference(){
+ const fragment=window.location.hash;
+ if(!fragment.startsWith("#sds="))return null;
+ try{
+  history.replaceState(history.state,"",window.location.pathname+window.location.search);
+  const raw=fragment.slice(5);
+  return /^SDS-[0-9A-F]{4}(-[0-9A-F]{4}){4}$/.test(raw)?normalizeReference(raw):null;
+ }catch{return null;}
+}
 const STATES=["received","dispatched","in_transit","delivered"];
 const TEXT={
   received:["Recibido","Tu pedido ingresó a nuestro circuito logístico."],
@@ -282,6 +292,8 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)stopTimer()
 window.addEventListener("pagehide",clearSensitive);
 window.addEventListener("pageshow",event=>{if(event.persisted)clearSensitive();});
 setReady();
+const mailReference=consumeMailReference();
+if(mailReference&&adapter.enabled)performLookup(mailReference,true);
 
 })();
 })();
