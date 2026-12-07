@@ -68,7 +68,7 @@ function card(title,updatedAt,area){
   put(article,header,body);return {article,body};
 }
 
-let activeReference=null, refreshTimer=null, lastData="", lastAttention="", dialog=null, lastDialogTrigger=null;
+let activeReference=null, refreshTimer=null, lastData="", lastAttention="", lastActiveIncident="", dialog=null, lastDialogTrigger=null;
 const refreshButton=by("trackingRefresh");
 function stopTimer(){clearTimeout(refreshTimer);refreshTimer=null;}
 function scheduleRefresh(){stopTimer();if(activeReference&&!loading&&!document.hidden)refreshTimer=setTimeout(()=>performLookup(activeReference,false),30000);}
@@ -218,11 +218,12 @@ function showFound(result){
   const notice=buildNotice(g);
   els.results?.replaceChildren(...[notice,first.article,second.article,third.article,fourth.article].filter(Boolean));
   const attention=g.incident?.state==="active"?g.incident.openedAt:"";
-  const key=JSON.stringify([attention,publicNotes[0]?.createdAt||"",publicNotes[0]?.body||""]);
-  const shouldOpen=!!notice&&key!==lastAttention;
-  lastAttention=key;
+  const key=publicNotes.length?JSON.stringify([publicNotes[0].createdAt,publicNotes[0].body]):"";
+  const shouldOpen=!!notice&&((!!key&&key!==lastAttention)||(!!attention&&attention!==lastActiveIncident));
+  lastAttention=key;lastActiveIncident=attention;
+  if(els.results)els.results.hidden=false;
   if(!notice)closeNews();
-  else if(shouldOpen&&!els.drawer?.classList.contains("is-open")||dialog?.open)drawNewsDialog(g,notice.querySelector(".tracking-news-open"),shouldOpen&&!els.drawer?.classList.contains("is-open"));
+  else if((shouldOpen&&!els.drawer?.classList.contains("is-open"))||dialog?.open)drawNewsDialog(g,notice.querySelector(".tracking-news-open"),shouldOpen&&!els.drawer?.classList.contains("is-open"));
   if(refreshButton)refreshButton.hidden=false;
   if(els.results)els.results.hidden=false;
   if(els.empty)els.empty.hidden=true;
@@ -253,7 +254,7 @@ document.addEventListener("keydown",event=>{
 els.unknown?.addEventListener("click",()=>{window.location.assign("/pages/soporte");});
 // One in-memory reference per successful lookup. No storage or query credentials.
 function setReady(){if(els.input){els.input.value="";els.input.disabled=!adapter.enabled;els.input.setAttribute("aria-invalid","false");}if(els.submit)els.submit.disabled=!adapter.enabled;els.form?.setAttribute("aria-busy","false");showState(adapter.enabled?"EMPTY":"UNAVAILABLE");}
-function resetTracking(){generation++;pendingController?.abort();pendingController=null;loading=false;stopTimer();activeReference=null;lastData="";lastAttention="";if(refreshButton)refreshButton.disabled=false;}
+function resetTracking(){generation++;pendingController?.abort();pendingController=null;loading=false;stopTimer();activeReference=null;lastData="";lastAttention="";lastActiveIncident="";if(refreshButton)refreshButton.disabled=false;}
 function clearSensitive(){resetTracking();setReady();}
 els.input?.addEventListener("input",()=>{resetTracking();els.input.setAttribute("aria-invalid","false");els.input.disabled=!adapter.enabled;els.submit.disabled=!adapter.enabled;els.form?.setAttribute("aria-busy","false");showState("EMPTY");});
 async function performLookup(reference,initial){
