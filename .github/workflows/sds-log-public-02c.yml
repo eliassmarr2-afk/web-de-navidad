@@ -1,0 +1,21 @@
+name: SDS LOG PUBLIC 02C Shopify preview
+on:
+  push:
+    branches: [construction/sds-log-public-02c]
+    paths: ['.github/workflows/sds-log-public-02c.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check shopify/assets/sds-tracking-preview.js && node --check shopify/assets/sds-tracking-public-02c.js
+      - run: node --test construction/sds-log-public-02c/adapter.test.mjs
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - run: npx playwright install chromium --with-deps
+      - run: node construction/sds-log-public-02c/preview.test.mjs
