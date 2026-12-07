@@ -1,14 +1,14 @@
-name: SDS LOG PUBLIC 03 production browser
+name: SDS LOG PUBLIC 03 + MAIL 01 production browser
 on:
   push:
-    branches: [construction/sds-log-public-03]
+    branches: [construction/sds-log-public-03, construction/sds-log-mail-01]
     paths: ['.github/workflows/sds-log-public-03-production.yml']
 permissions:
   contents: read
 jobs:
   proof:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,3 +17,4 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright@1.51.1
       - run: npx playwright install chromium --with-deps
       - run: node construction/sds-log-public-03/production-browser.test.mjs
+      - run: node construction/sds-log-mail-01/email-link-browser.test.mjs
