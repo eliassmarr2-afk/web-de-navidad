@@ -28,3 +28,10 @@ This branch carries the storefront half of the logistics email access flow.
 - Verificación posterior: la función `consumeMailReference` y la llamada `performLookup(mailReference,true)` están en el asset publicado. El hash del fragmento se elimina antes de la consulta.
 - SHA256 de sección, CSS y plantilla se mantuvieron idénticos a los valores de R2 verificados antes de la publicación. El layout no fue editado en este despliegue.
 - Prueba Playwright móvil/escritorio de carga automática en ejecución en GitHub Actions; no enviar el correo real hasta cerrar este control.
+
+## Browser certification — PASS
+
+- Automatic email fragment lookup: GitHub Actions run 47914907508, PASS at 390px and 1440px.
+- Existing production tracking regression suite: GitHub Actions run 47914907504, PASS for unknown real SDS, incident opening/resolution, approved styles and the email-link receiver at both viewport sizes.
+- The only changed Shopify asset remains `assets/sds-tracking-preview.js`; no CSS, section, layout or page template changes.
+- Actual transactional email still not sent. The next action requires operator confirmation of the control recipient on order #1003.
