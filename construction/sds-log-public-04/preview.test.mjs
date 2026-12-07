@@ -30,6 +30,14 @@ try{
   }
   assert.equal(await page.locator(".tracking-timeline [aria-current=step]").getAttribute("data-lifecycle-status"),"dispatched");
   assert.equal(await page.locator('[data-projection="products"]').evaluate(e=>getComputedStyle(e).borderRadius),"16px");
+  assert.equal(new URL(page.url()).hash,"");
+  assert.equal(backendCalls,0);
+  // Manual ID entry must use the same adapter and render the same two cards.
+  await page.locator("#trackingId").fill(ref);
+  await page.locator("#trackingSubmit").click();
+  await page.getByRole("heading",{name:"Productos de tu pedido",exact:true}).waitFor();
+  assert.equal(await page.locator(".tracking-commercial-product").count(),2);
+  assert.equal(await page.locator(".tracking-commercial-quantity").allTextContents().then(x=>x.join(",")),"×1,×2");
   assert.equal(backendCalls,0);
   await page.locator("#trackingId").fill("SDS-1111-2222-3333-4444-5555");await page.locator("#trackingSubmit").click();
   await page.waitForFunction(()=>document.getElementById("trackingResults").hidden===true&&document.getElementById("trackingSearchForm").getAttribute("aria-busy")==="false");
