@@ -1,0 +1,21 @@
+name: SDS LOG MAIL 01 A1 published browser
+on:
+  push:
+    branches: [construction/sds-log-mail-01-a1]
+    paths: ['.github/workflows/sds-log-mail-01-a1-production.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check shopify/assets/sds-tracking-preview.js
+      - run: node --test construction/sds-log-mail-01-a1/receiver.test.mjs
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - run: npx playwright install chromium --with-deps
+      - run: node construction/sds-log-mail-01-a1/production-browser.test.mjs
