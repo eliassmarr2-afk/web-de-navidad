@@ -2,7 +2,7 @@
 (()=>{
 "use strict";
 /* SDS-LOG-PUBLIC-03: canonical public SDS, released A1 renderer. */
-const {createAdapter:createPublicTrackingAdapter,normalizeReference}=globalThis.SDSLogisticsPublicV1||{createAdapter:()=>Object.freeze({enabled:false,lookup:async()=>({status:"UNAVAILABLE"})}),normalizeReference:()=>null};
+const {createAdapter:createPublicTrackingAdapter,normalizeReference}=globalThis.SDSLogisticsPublicV2||{createAdapter:()=>Object.freeze({enabled:false,lookup:async()=>({status:"UNAVAILABLE"})}),normalizeReference:()=>null};
 (()=>{
 const by=id=>document.getElementById(id);
 const root=document.querySelector(".tracking-body");
@@ -146,6 +146,56 @@ function showState(state){
   }[state]||"";
   if(els.status)els.status.textContent=message;
 }
+
+function commercialCatalog(){
+ try{const raw=JSON.parse(by("trackingCommercialCatalog")?.textContent||"[]");return Array.isArray(raw)?raw:[];}catch{return [];}
+}
+function catalogImage(p){
+ const product=commercialCatalog().find(n=>n.id===p.product_id);
+ if(!product)return null;
+ const variant=Array.isArray(product.variants)?product.variants.find(v=>v.id===p.variant_id):null;
+ for(const raw of [variant?.image,product.image]){
+  if(typeof raw!=="string"||!raw)continue;
+  try{const u=new URL(raw,window.location.origin);if(u.protocol==="https:"&&!u.username&&!u.password&&!u.hash&&((u.hostname==="cdn.shopify.com"&&u.pathname.startsWith("/s/files/"))||(u.origin===window.location.origin&&u.pathname.startsWith("/cdn/shop/"))))return u.href;}catch{}
+ }
+ return null;
+}
+function commercialCards(c){
+ const products=card("Productos de tu pedido",null,"products");
+ const delivery=card("Datos de entrega",null,"delivery");
+ const p=c?.products||[],d=c?.delivery||{};
+ const units=p.reduce((sum,n)=>sum+n.quantity,0);
+ products.body.classList.add("tracking-result-card__body--flush");
+ const head=node("div","tracking-commercial-summary");
+ if(c?.order_label)head.append(node("strong","",c.order_label));
+ head.append(node("span","",p.length+" "+(p.length===1?"producto":"productos")+" · "+units+" "+(units===1?"unidad":"unidades")));
+ products.body.append(head);
+ if(!p.length)products.body.append(node("p","tracking-commercial-empty","No hay productos registrados para este pedido."));
+ const rows=node("ul","tracking-commercial-products");rows.setAttribute("role","list");
+ for(const n of p){
+  const pic=node("div","tracking-commercial-image");pic.setAttribute("aria-hidden","true");
+  const placeholder=node("span","tracking-commercial-image-placeholder","Sin imagen");
+  pic.append(placeholder);
+  const url=catalogImage(n);
+  if(url){const img=node("img","");img.alt="";img.loading="lazy";img.decoding="async";img.width=84;img.height=84;img.referrerPolicy="no-referrer";img.addEventListener("error",()=>img.remove(),{once:true});img.src=url;pic.append(img);}
+  const details=put(node("div","tracking-commercial-product-info"),node("strong","",n.title));
+  if(n.variant)details.append(node("span","","Variante: "+n.variant));
+  details.append(node("small","","Cantidad: "+n.quantity+" "+(n.quantity===1?"unidad":"unidades")));
+  rows.append(put(node("li","tracking-commercial-product"),pic,details,node("span","tracking-commercial-quantity","×"+n.quantity)));
+ }
+ products.body.append(rows);
+ products.body.append(put(node("div","tracking-commercial-total"),node("span","","Total de unidades"),node("strong","",units+" "+(units===1?"unidad":"unidades"))));
+ delivery.body.classList.add("tracking-result-card__body--flush");
+ const recipient=put(node("div","tracking-commercial-delivery-row"),node("span","tracking-commercial-delivery-icon","♙"),put(node("div","tracking-commercial-delivery-copy"),node("small","","DESTINATARIO"),node("strong","",d.recipient||"No disponible")));
+ const location=put(node("div","tracking-commercial-delivery-copy"),node("small","","DOMICILIO DE ENTREGA"),node("strong","",d.address||"No disponible"));
+ const locality=[d.city,d.region].filter((v,i,a)=>v&&a.indexOf(v)===i).join(" · ");
+ if(locality)location.append(node("span","",locality));
+ if(d.postal_area)location.append(node("span","","Código postal "+d.postal_area));
+ if(d.country_code)location.append(node("span","",d.country_code==="AR"?"Argentina":d.country_code));
+ delivery.body.append(recipient,put(node("div","tracking-commercial-delivery-row"),node("span","tracking-commercial-delivery-icon","⌂"),location),put(node("p","tracking-commercial-privacy"),node("span","","♙"),node("span","","Protegemos tus datos personales durante el seguimiento.")));
+ return [products.article,delivery.article];
+}
+
 function showFound(result){
   const g=result?.projection?.logistics;
   if(!g||!STATES.includes(g.lifecycleStatus)){showState("ERROR");return;}
@@ -224,7 +274,7 @@ function showFound(result){
   fourth.body.append(actions);
 
   const notice=buildNotice(g);
-  els.results?.replaceChildren(...[notice,first.article,second.article,third.article,fourth.article].filter(Boolean));
+  els.results?.replaceChildren(...[notice,first.article,second.article,...commercialCards(result.projection.commercial),third.article,fourth.article].filter(Boolean));
   const attention=g.incident?.state==="active"?g.incident.openedAt:"";
   const key=publicNotes.length?JSON.stringify([publicNotes[0].createdAt,publicNotes[0].body]):"";
   const shouldOpen=!!notice&&((!!key&&key!==lastAttention)||(!!attention&&attention!==lastActiveIncident));
