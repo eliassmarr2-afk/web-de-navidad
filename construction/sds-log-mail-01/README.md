@@ -19,3 +19,12 @@ This branch carries the storefront half of the logistics email access flow.
 - La prueba Playwright `email-link-browser.test.mjs` está preparada para correr una vez publicado el asset. Debe confirmar carga automática en 390px y 1440px, una única consulta y limpieza del fragmento.
 - No se cambió CSS, layout, plantilla, página, endpoint ni diseño aprobado. El cambio de storefront se limita a `assets/sds-tracking-preview.js`.
 - La publicación se realizará sobre el tema MAIN R2 existente, guardando únicamente ese archivo. No se publicará el tema LAB ni se tocará Conversaciones.
+
+## Publicación del receptor — PASS
+
+- Tema MAIN R2 `gid://shopify/OnlineStoreTheme/191953535175` publicado correctamente; commit Shopify `cc60765b49ef5b5308a54514b6dbd2c9f2f8e986`; sin archivos pendientes ni errores.
+- Se modificó únicamente `assets/sds-tracking-preview.js`. SHA256 publicado: `4602625fd77965580b258120651f8d1c1a75c08bb2ae83d609b2ffe3493816e1`.
+- Respaldo exacto previo: `r2-before-mail-01-sds-tracking-preview.js`.
+- Verificación posterior: la función `consumeMailReference` y la llamada `performLookup(mailReference,true)` están en el asset publicado. El hash del fragmento se elimina antes de la consulta.
+- SHA256 de sección, CSS y plantilla se mantuvieron idénticos a los valores de R2 verificados antes de la publicación. El layout no fue editado en este despliegue.
+- Prueba Playwright móvil/escritorio de carga automática en ejecución en GitHub Actions; no enviar el correo real hasta cerrar este control.
