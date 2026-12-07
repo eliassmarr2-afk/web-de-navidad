@@ -1,8 +1,9 @@
 {{ 'sds-tracking.css' | asset_url | stylesheet_tag }}
 {{ 'sds-shared-tabbar.css' | asset_url | stylesheet_tag }}
-<script src="{{ 'sds-tracking-public-02b.js' | asset_url }}" defer></script>
+{{ 'sds-tracking-02c.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'sds-tracking-public-02c.js' | asset_url }}" defer></script>
 <script src="{{ 'sds-tracking-preview.js' | asset_url }}" defer></script>
-<section class="tracking-body" data-tracking-enabled="true" data-tracking-installation="a5c9fb03-b43d-4393-8f9f-bb01babef827" data-empty-image="{{ 'sds-tracking-empty.svg' | asset_url }}" data-missing-image="{% if section.settings.not_found_image != blank %}{{ section.settings.not_found_image | image_url: width: 900 }}{% endif %}" aria-label="Seguimiento seguro">
+<section class="tracking-body" style="--tracking-bg:{{ section.settings.tracking_background | default: '#ededed' }};--tracking-header-bg:{{ section.settings.tracking_header_green | default: '#176b43' }}" data-tracking-enabled="true" data-tracking-installation="a5c9fb03-b43d-4393-8f9f-bb01babef827" data-empty-image="{{ 'sds-tracking-empty.svg' | asset_url }}" data-missing-image="{% if section.settings.not_found_image != blank %}{{ section.settings.not_found_image | image_url: width: 900 }}{% endif %}" aria-label="Seguimiento seguro">
 <header class="tracking-header">
     <button id="trackingMenuButton" class="tracking-header__control" type="button" aria-label="Abrir menú" aria-controls="trackingDrawer" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -59,6 +60,7 @@
     </form>
 
     <p id="trackingStatus" class="tracking-status" role="status" aria-live="polite" aria-atomic="true"></p>
+    <button id="trackingRefresh" class="tracking-refresh" type="button" hidden>Actualizar seguimiento</button>
     <section class="tracking-empty" aria-label="Estado inicial de seguimiento" data-tracking-state="empty">
       <img src="{{ 'sds-tracking-empty.svg' | asset_url }}" alt="Ilustración de una persona buscando información de seguimiento con binoculares" />
     </section>
@@ -82,6 +84,8 @@
 </section>
 {% schema %}
 {"name":"SDS · Seguimiento","tag":"section","settings":[
-{"type":"image_picker","id":"not_found_image","label":"Ilustración de búsqueda sin resultados"}
+{"type":"image_picker","id":"not_found_image","label":"Ilustración de búsqueda sin resultados"},
+{"type":"color","id":"tracking_background","label":"Fondo del seguimiento","default":"#ededed"},
+{"type":"color","id":"tracking_header_green","label":"Encabezado del seguimiento","default":"#176b43"}
 ],"presets":[{"name":"SDS · Seguimiento"}]}
 {% endschema %}
