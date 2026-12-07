@@ -16,7 +16,8 @@ try{
    return route.fulfill({status:200,headers,body:JSON.stringify(payload)});
   });
   await page.goto(origin+"/pages/seguimiento#sds="+reference,{waitUntil:"domcontentloaded",timeout:40000});
-  await page.waitForFunction(()=>document.getElementById("trackingSearchForm")?.getAttribute("aria-busy")==="false"&&document.getElementById("trackingResults")?.hidden===false,{timeout:20000});
+  await page.locator("#trackingResults").waitFor({state:"visible",timeout:20000});
+  await page.waitForFunction(()=>document.getElementById("trackingSearchForm")?.getAttribute("aria-busy")==="false",{timeout:20000});
   assert.equal(new URL(page.url()).hash,"","SDS fragment must be removed before display");
   assert.equal(requests.length,1,"email link must perform exactly one automatic lookup");
   assert.deepEqual(Object.keys(requests[0]).sort(),["public_installation_key","tracking_reference"]);
