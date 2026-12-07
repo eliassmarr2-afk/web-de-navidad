@@ -1,7 +1,7 @@
 {{ 'sds-tracking.css' | asset_url | stylesheet_tag }}
 {{ 'sds-shared-tabbar.css' | asset_url | stylesheet_tag }}
 {{ 'sds-tracking-02c.css' | asset_url | stylesheet_tag }}
-<script src="{{ 'sds-tracking-public-02c.js' | asset_url }}" defer></script>
+<script src="{{ 'sds-tracking-public-v1.js' | asset_url }}" defer></script>
 <script src="{{ 'sds-tracking-preview.js' | asset_url }}" defer></script>
 <section class="tracking-body" style="--tracking-bg:{{ section.settings.tracking_background | default: '#ededed' }};--tracking-header-bg:{{ section.settings.tracking_header_green | default: '#176b43' }}" data-tracking-enabled="true" data-tracking-installation="a5c9fb03-b43d-4393-8f9f-bb01babef827" data-empty-image="{{ 'sds-tracking-empty.svg' | asset_url }}" data-missing-image="{% if section.settings.not_found_image != blank %}{{ section.settings.not_found_image | image_url: width: 900 }}{% endif %}" aria-label="Seguimiento seguro">
 <header class="tracking-header">
