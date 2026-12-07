@@ -1,0 +1,18 @@
+name: SDS LOG MAIL 01 storefront browser proof
+on:
+  push:
+    branches: [construction/sds-log-mail-01]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - run: npx playwright install chromium --with-deps
+      - run: node construction/sds-log-mail-01/email-link-browser.test.mjs
