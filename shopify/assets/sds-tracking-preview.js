@@ -1,28 +1,17 @@
 /* SDS-LOG-P05A | isolated tracking assembly; no commercial gate. */
 (()=>{
 "use strict";
-/* SDS-LOG-PUBLIC-02C ADAPTER: single-order read-only commercial pilot. */
-const {createAdapter:createPublicTrackingAdapter,normalizeReference}=globalThis.SDSLogistics02C||{createAdapter:()=>Object.freeze({enabled:false,lookup:async()=>({status:"UNAVAILABLE"})}),normalizeReference:()=>null};
+/* SDS-LOG-PUBLIC-03: canonical public SDS, released A1 renderer. */
+const {createAdapter:createPublicTrackingAdapter,normalizeReference}=globalThis.SDSLogisticsPublicV1||{createAdapter:()=>Object.freeze({enabled:false,lookup:async()=>({status:"UNAVAILABLE"})}),normalizeReference:()=>null};
 (()=>{
 const by=id=>document.getElementById(id);
 const root=document.querySelector(".tracking-body");
-const pilotPreview=new URLSearchParams(window.location.search).get("sds_log_pilot")==="1" && String(window.Shopify?.theme?.id)==="191621038279" && String(window.Shopify?.theme?.role).toLowerCase()==="unpublished" && window.location.origin==="https://santadelsur.store";
-// A temporary operator ticket, independent from the customer SDS; never persist it or send it to Shopify.
-let pilotTicket="";
-if(pilotPreview){
-  const supplied=new URLSearchParams(window.location.hash.slice(1)).get("sds_pilot")||"";
-  if(supplied){try{history.replaceState(history.state,"",window.location.pathname+window.location.search);pilotTicket=/^[A-Za-z0-9_-]{43}$/.test(supplied)?supplied:"";}catch{pilotTicket="";}}
-  else{const entered=window.prompt("Código de habilitación temporal del ensayo privado (no es el ID SDS):")||"";pilotTicket=/^[A-Za-z0-9_-]{43}$/.test(entered.trim())?entered.trim():"";}
-}
 const adapter=createPublicTrackingAdapter({
-  enabled:root?.dataset.trackingEnabled==="true",
-  pilotPreview,
-  ticket:pilotTicket,
-  origin:window.location.origin,
-  endpoint:"https://bnatbusjdomvnsurgtja.supabase.co/functions/v1/sds-log-public-02c-pilot",
-  publicInstallationKey:root?.dataset.trackingInstallation||""
+ enabled:root?.dataset.trackingEnabled==="true",
+ origin:window.location.origin,
+ endpoint:"https://bnatbusjdomvnsurgtja.supabase.co/functions/v1/sds-log-public-v1",
+ publicInstallationKey:root?.dataset.trackingInstallation||""
 });
-pilotTicket="";
 const STATES=["received","dispatched","in_transit","delivered"];
 const TEXT={
   received:["Recibido","Tu pedido ingresó a nuestro circuito logístico."],
@@ -136,11 +125,11 @@ function showState(state){
     illustration.alt=missing?"Ilustración de seguimiento no encontrado":"Ilustración de una persona buscando información de seguimiento con binoculares";
   }
   const message={
-    EMPTY:"Ensayo privado: introducí el ID logístico SDS del pedido #1004.",
+    EMPTY:"Introducí el ID logístico SDS de tu pedido.",
     LOADING:"Consultando...",
     NOT_FOUND:"No encontramos un seguimiento válido con ese ID logístico.",
-    UNAVAILABLE:"El ensayo privado no está habilitado o su autorización venció.",
-    RATE_LIMITED:"Se alcanzó el límite de consultas de prueba. Intentá más tarde.",
+    UNAVAILABLE:"El seguimiento no está disponible en este momento. Intentá nuevamente.",
+    RATE_LIMITED:"Se alcanzó el límite de consultas. Intentá más tarde.",
     ERROR:"No pudimos consultar el seguimiento en este momento. Intentá nuevamente."
   }[state]||"";
   if(els.status)els.status.textContent=message;
@@ -234,7 +223,7 @@ function showFound(result){
   if(els.results)els.results.hidden=false;
   if(els.empty)els.empty.hidden=true;
   if(els.help)els.help.hidden=true;
-  if(els.status)els.status.textContent="Consulta comercial de prueba realizada correctamente." ;
+  if(els.status)els.status.textContent="Seguimiento actualizado correctamente." ;
 }
 function setDrawer(isOpen){
   els.drawer?.classList.toggle("is-open",isOpen);
@@ -278,7 +267,7 @@ async function performLookup(reference,initial){
   }
   activeReference=reference;const key=JSON.stringify(result.projection);
   if(key!==lastData){lastData=key;showFound(result);}
-  else if(els.status)els.status.textContent="Consulta comercial de prueba realizada correctamente.";
+  else if(els.status)els.status.textContent="Seguimiento actualizado correctamente.";
  }catch{if(current===generation){activeReference=null;lastData="";lastAttention="";showState("ERROR");}}
  finally{clearTimeout(timer);if(current===generation){pendingController=null;loading=false;if(els.input)els.input.disabled=!adapter.enabled;if(els.submit)els.submit.disabled=!adapter.enabled;els.form?.setAttribute("aria-busy","false");scheduleRefresh();}}
 }
