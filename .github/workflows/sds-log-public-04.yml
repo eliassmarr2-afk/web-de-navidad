@@ -2,7 +2,16 @@ name: SDS LOG PUBLIC 04 isolated preview
 on:
   push:
     branches: [construction/sds-log-public-04]
-    paths: ['.github/workflows/sds-log-public-04.yml']
+    paths:
+      - '.github/workflows/sds-log-public-04.yml'
+      - 'shopify/assets/sds-tracking-preview.js'
+      - 'shopify/assets/sds-tracking-public-v2.js'
+      - 'shopify/assets/sds-tracking-04.css'
+      - 'shopify/assets/sds-tracking-04-lab.js'
+      - 'shopify/sections/sds-tracking.liquid'
+      - 'construction/sds-log-public-04/**'
+      - 'supabase/functions/sds-log-public-v1/**'
+      - 'supabase/migrations/**'
 permissions:
   contents: read
 jobs:
