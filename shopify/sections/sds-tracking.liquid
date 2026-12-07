@@ -12,7 +12,6 @@
 {%- endfor -%}
 ]</script>
 <script src="{{ 'sds-tracking-public-v2.js' | asset_url }}" defer></script>
-<script src="{{ 'sds-tracking-04-lab.js' | asset_url }}" defer></script>
 <script src="{{ 'sds-tracking-preview.js' | asset_url }}" defer></script>
 <section class="tracking-body" style="--tracking-bg:{{ section.settings.tracking_background | default: '#ededed' }};--tracking-header-bg:{{ section.settings.tracking_header_green | default: '#176b43' }}" data-tracking-enabled="true" data-tracking-installation="a5c9fb03-b43d-4393-8f9f-bb01babef827" data-empty-image="{{ 'sds-tracking-empty.svg' | asset_url }}" data-missing-image="{% if section.settings.not_found_image != blank %}{{ section.settings.not_found_image | image_url: width: 900 }}{% endif %}" aria-label="Seguimiento seguro">
 <header class="tracking-header">
@@ -72,30 +71,5 @@
 
     <p id="trackingStatus" class="tracking-status" role="status" aria-live="polite" aria-atomic="true"></p>
     <section class="tracking-empty" aria-label="Estado inicial de seguimiento" data-tracking-state="empty">
-      <img src="{{ 'sds-tracking-empty.svg' | asset_url }}" alt="Ilustración de una persona buscando información de seguimiento con binoculares" />
-    </section>
-
-    <div class="tracking-help-row">
-      <button id="trackingUnknownId" class="tracking-help-link" type="button" aria-label="Necesito ayuda con mi seguimiento">
-        <span>Necesito ayuda con mi seguimiento</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M14 5h5v5"/>
-          <path d="M11 13l8-8"/>
-          <path d="M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>
-        </svg>
-      </button>
-    </div>
-
-    <section id="trackingResults" class="tracking-results" aria-label="Información del pedido" hidden></section>
-  </div>
-
-
-{% render 'sds-seasonal-tabbar', active: 'pedidos' %}
-</section>
-{% schema %}
-{"name":"SDS · Seguimiento","tag":"section","settings":[
-{"type":"image_picker","id":"not_found_image","label":"Ilustración de búsqueda sin resultados"},
-{"type":"color","id":"tracking_background","label":"Fondo del seguimiento","default":"#ededed"},
-{"type":"color","id":"tracking_header_green","label":"Encabezado del seguimiento","default":"#176b43"}
-],"presets":[{"name":"SDS · Seguimiento"}]}
-{% endschema %}
+      <img src="{{ 'sds-tracking-empty.svg' | asset_url }}" alt="Ilustración 
+[truncated 1178 characters]
