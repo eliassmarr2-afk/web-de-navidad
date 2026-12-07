@@ -1,0 +1,62 @@
+/* SDS-LOG-PUBLIC-02C — scoped tracking page only. */
+body:has(.tracking-body) {background:#ededed;}
+body:has(.tracking-body) #header-group,
+body:has(.tracking-body) .page-wrapper > footer {display:none!important;}
+.tracking-body{--tracking-bg:#ededed;--tracking-surface:#fff;--tracking-header-bg:#176b43;--tracking-line:#e3e3e3;background:var(--tracking-bg);}
+.tracking-body .tracking-header{background:var(--tracking-header-bg);color:#fff;box-shadow:0 5px 14px rgba(0,0,0,.20);min-height:76px;}
+.tracking-body .tracking-header__brand{color:#fff}
+.tracking-body .tracking-main{padding-top:36px}
+.tracking-body .tracking-results{gap:14px}
+.tracking-body .tracking-result-card{border:1px solid #e5e5e5;border-radius:16px;box-shadow:0 2px 9px rgba(0,0,0,.035);background:#fff}
+.tracking-body .tracking-result-card__header{min-height:0;padding:18px 18px 14px;align-items:flex-start;border-bottom:1px solid #ededed;gap:10px}
+.tracking-body .tracking-result-card__title{font-size:20px;font-weight:750;letter-spacing:-.025em;line-height:1.2;color:#171717}
+.tracking-body .tracking-result-card__updated{font-size:10px;color:#6e6e6e;max-width:105px}
+.tracking-body .tracking-result-card__body{padding:18px}
+.tracking-body .tracking-result-card__body--flush{padding:0}
+.tracking-body .tracking-timeline__title{font-size:15px}
+.tracking-body .tracking-timeline__subtitle{font-size:13px;color:#666}
+.tracking-body .tracking-data-item dt{color:#666}
+.tracking-body .tracking-data-item dd{font-size:15px}
+.tracking-body .tracking-public-note{color:#666;font-size:13px}
+.tracking-refresh{display:flex;align-items:center;justify-content:center;min-height:44px;margin:10px 0 0 auto;padding:9px 13px;border:1px solid #c9d3cb;border-radius:10px;background:#fff;color:#176b43;font-size:13px;font-weight:700;cursor:pointer}
+.tracking-refresh[hidden]{display:none!important}
+.tracking-refresh:disabled{opacity:.6}
+.tracking-news-alert{padding:16px;border:1px solid #ecd4a6;border-radius:14px;background:#fff3dd;color:#79551b;display:grid;gap:10px}
+.tracking-news-alert__head{display:flex;align-items:center;gap:10px}
+.tracking-news-alert__head svg{width:23px;height:23px;flex:none;color:#b7791f}
+.tracking-news-alert h2{margin:0;font-size:16px;font-weight:800;line-height:1.25;color:#945b0d}
+.tracking-news-alert p{margin:0;font-size:14px;color:#79551b;line-height:1.45}
+.tracking-news-open{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #d5ad6b;border-radius:9px;background:transparent;color:#945b0d;font-size:14px;font-weight:750;cursor:pointer}
+.tracking-news-sheet{position:fixed!important;inset:auto 0 0!important;margin:0 auto!important;width:min(100%,560px);max-width:100%;max-height:calc(100dvh - 26px);padding:0!important;border:0!important;border-radius:24px 24px 0 0!important;background:#fff!important;color:#171717!important;box-shadow:0 -16px 48px rgba(0,0,0,.18);overflow:auto;overscroll-behavior:contain}
+.tracking-news-sheet:not([open]){display:none!important}
+.tracking-news-sheet::backdrop{background:rgba(0,0,0,.38)}
+.tracking-news-sheet[open]{animation:sds-news-rise 240ms cubic-bezier(.16,1,.3,1)}
+@keyframes sds-news-rise{from{transform:translateY(32px);opacity:.4}to{transform:translateY(0);opacity:1}}
+.tracking-news-sheet__panel{display:grid;gap:14px;padding:12px 20px calc(22px + env(safe-area-inset-bottom));background:#fff}
+.tracking-news-handle{height:4px;width:38px;background:#d4d4d4;border-radius:99px;margin:0 auto 4px}
+.tracking-news-sheet__head{display:flex;align-items:center;justify-content:space-between}
+.tracking-news-icon,.tracking-news-history-icon{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%;background:#fff0d5;color:#b7791f}
+.tracking-news-icon svg{width:27px;height:27px}
+.tracking-news-close{width:44px;height:44px;border:0;border-radius:50%;background:#f4f4f4;color:#333;font-size:25px;cursor:pointer}
+.tracking-news-sheet__title{margin:0;color:#151515;font-size:24px;line-height:1.2;letter-spacing:-.025em;font-weight:800}
+.tracking-news-label{margin:-6px 0 0;color:#945b0d;font-size:13px;font-weight:750}
+.tracking-news-content{border-top:1px solid #ededed;padding-top:14px;display:grid;gap:8px}
+.tracking-news-content time{color:#666;font-size:12px}
+.tracking-news-text{margin:0;color:#222;font-size:16px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.tracking-news-info{display:flex;gap:10px;align-items:flex-start;padding:13px;border-radius:12px;background:#f4f4f4;color:#555}
+.tracking-news-info__icon{font-size:18px;line-height:1.1;flex:none}
+.tracking-news-info p{margin:0;font-size:13px;line-height:1.5}
+.tracking-news-understood{width:100%;min-height:48px;border:0;border-radius:12px;background:#111;color:#fff;font-size:15px;font-weight:750;cursor:pointer}
+.tracking-news-support{display:grid;place-items:center;min-height:44px;color:#555;font-size:14px;font-weight:650;text-decoration:none}
+.tracking-public-notes li.tracking-news-history-row{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:start;gap:12px;padding:16px 18px}
+.tracking-news-history-icon{width:36px;height:36px}
+.tracking-news-history-icon svg{width:19px;height:19px}
+.tracking-news-history-icon.is-resolved{background:#e7f3e9;color:#258748}
+.tracking-news-history-text{display:grid;gap:5px;min-width:0}
+.tracking-news-history-text small{font-size:11px;color:#666}
+.tracking-news-history-text strong{color:#222;font-size:14px;font-weight:750}
+.tracking-news-history-text>span{font-size:14px;line-height:1.5;color:#444;white-space:pre-wrap;overflow-wrap:anywhere}
+.tracking-body .tracking-news-sheet :is(button,a):focus-visible{outline:3px solid #2479ff;outline-offset:2px}
+@media(min-width:760px){.tracking-body .tracking-main{padding-top:48px}.tracking-news-sheet{bottom:24px!important;border-radius:24px!important}}
+@media(max-width:420px){.tracking-body .tracking-result-card__title{font-size:18px}.tracking-body .tracking-result-card__header{padding:16px}.tracking-body .tracking-result-card__body{padding:16px}.tracking-body .tracking-result-card__body--flush{padding:0}.tracking-body .tracking-header{min-height:72px}.tracking-news-sheet__title{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.tracking-news-sheet[open]{animation:none}}
