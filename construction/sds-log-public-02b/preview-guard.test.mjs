@@ -1,0 +1,31 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser=await chromium.launch({headless:true});
+try{
+ const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+ const page=await ctx.newPage();
+ const endpoint="https://bnatbusjdomvnsurgtja.supabase.co/functions/v1/sds-log-public-02b-pilot";
+ const allowed=new Set(["https://santadelsur.store","https://b06xsm-bh.myshopify.com","https://cdn.shopify.com"]);
+ await page.route("**/*",route=>{const url=new URL(route.request().url());return url.href===endpoint||allowed.has(url.origin)||url.hostname.endsWith(".shopifycdn.com")?route.continue():route.abort()});
+ const preview="https://b06xsm-bh.myshopify.com/pages/seguimiento?preview_theme_id=191621038279";
+ let dialogs=0;page.on("dialog",async d=>{dialogs++;await d.accept("a".repeat(43))});
+ await page.goto(preview,{waitUntil:"domcontentloaded",timeout:40000});
+ await page.waitForFunction(()=>!!window.SDSLogistics02B,{timeout:10000});
+ assert.equal(String(await page.evaluate(()=>window.Shopify?.theme?.id)),"191621038279");
+ assert.equal((await page.evaluate(()=>String(window.Shopify?.theme?.role).toLowerCase())),"unpublished");
+ assert.equal(await page.locator("#trackingId").isEnabled(),false);
+ assert.equal(dialogs,0);
+ await page.goto(preview+"&sds_log_pilot=1",{waitUntil:"domcontentloaded",timeout:40000});
+ await page.waitForFunction(()=>!!window.SDSLogistics02B,{timeout:10000});
+ assert.equal(String(await page.evaluate(()=>window.Shopify?.theme?.id)),"191621038279");
+ assert.equal(await page.locator("#trackingId").isEnabled(),true);
+ assert.equal(dialogs,1);
+ const result=page.waitForResponse(r=>r.url()===endpoint&&r.request().method()==="POST",{timeout:25000});
+ await page.locator("#trackingId").fill("SDS-AAAA-BBBB-CCCC-DDDD-EEEE");
+ await page.locator("#trackingSubmit").click();
+ assert.equal((await result).status(),404);
+ await page.waitForFunction(()=>document.getElementById("trackingStatus")?.textContent.includes("No encontramos"));
+ assert.equal(await page.locator("#trackingResults").isVisible(),false);
+ assert.ok(!page.url().includes("SDS-AAAA"));
+ console.log("PASS actual unpublished preview: disabled without flag; private prompt and real HTTP 404; no real credentials or ID");
+}finally{await browser.close()}
