@@ -1,8 +1,8 @@
 /* SDS-LOG-P05A | isolated tracking assembly; no commercial gate. */
 (()=>{
 "use strict";
-/* SDS-LOG-PUBLIC-02B ADAPTER: single-order read-only commercial pilot. */
-const {createAdapter:createPublicTrackingAdapter,normalizeReference}=globalThis.SDSLogistics02B||{createAdapter:()=>Object.freeze({enabled:false,lookup:async()=>({status:"UNAVAILABLE"})}),normalizeReference:()=>null};
+/* SDS-LOG-PUBLIC-02C ADAPTER: single-order read-only commercial pilot. */
+const {createAdapter:createPublicTrackingAdapter,normalizeReference}=globalThis.SDSLogistics02C||{createAdapter:()=>Object.freeze({enabled:false,lookup:async()=>({status:"UNAVAILABLE"})}),normalizeReference:()=>null};
 (()=>{
 const by=id=>document.getElementById(id);
 const root=document.querySelector(".tracking-body");
@@ -19,7 +19,7 @@ const adapter=createPublicTrackingAdapter({
   pilotPreview,
   ticket:pilotTicket,
   origin:window.location.origin,
-  endpoint:"https://bnatbusjdomvnsurgtja.supabase.co/functions/v1/sds-log-public-02b-pilot",
+  endpoint:"https://bnatbusjdomvnsurgtja.supabase.co/functions/v1/sds-log-public-02c-pilot",
   publicInstallationKey:root?.dataset.trackingInstallation||""
 });
 pilotTicket="";
@@ -67,13 +67,58 @@ function card(title,updatedAt,area){
   const body=node("div","tracking-result-card__body");
   put(article,header,body);return {article,body};
 }
-function slot(body,area){
-  // Reserved for a separately certified PUBLIC incidents projection. BC-02
-  // currently does not authorize any structured incident field.
-  const e=node("div","tracking-public-incident");e.hidden=true;
-  e.dataset.publicIncidentSlot=area;body.append(e);return e;
+
+let activeReference=null, refreshTimer=null, lastData="", lastAttention="", dialog=null, lastDialogTrigger=null;
+const refreshButton=by("trackingRefresh");
+function stopTimer(){clearTimeout(refreshTimer);refreshTimer=null;}
+function scheduleRefresh(){stopTimer();if(activeReference&&!loading&&!document.hidden)refreshTimer=setTimeout(()=>performLookup(activeReference,false),30000);}
+function button(label,cls,fn){const b=node("button",cls,label);b.type="button";b.addEventListener("click",fn);return b;}
+function warningIcon(){const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.7");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");const path=document.createElementNS(svg.namespaceURI,"path");path.setAttribute("d","M10.3 4.4 2.8 18a1.7 1.7 0 0 0 1.5 2.5h15.4a1.7 1.7 0 0 0 1.5-2.5L13.5 4.4a1.8 1.8 0 0 0-3.2 0ZM12 9v4m0 3.5h.01");svg.append(path);return svg;}
+function closeNews(){if(dialog?.open)dialog.close();}
+function createNewsDialog(){
+ if(dialog)return dialog;
+ const d=node("dialog","tracking-news-sheet");d.id="trackingNewsSheet";d.setAttribute("aria-labelledby","trackingNewsTitle");
+ d.addEventListener("click",e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
+ d.addEventListener("close",()=>{if(lastDialogTrigger?.isConnected)lastDialogTrigger.focus({preventScroll:true});else if(els.results&&!els.results.hidden)els.results.querySelector(".tracking-news-open")?.focus({preventScroll:true});lastDialogTrigger=null;});
+ root.append(d);dialog=d;return d;
 }
+function drawNewsDialog(g,trigger,open){
+ const d=createNewsDialog(),active=g.incident?.state==="active",latest=g.observations[0];
+ const panel=node("div","tracking-news-sheet__panel");
+ const head=put(node("div","tracking-news-sheet__head"),put(node("span","tracking-news-icon"),warningIcon()),button("×","tracking-news-close",()=>d.close()));
+ head.lastChild.setAttribute("aria-label","Cerrar novedad");
+ const title=node("h2","tracking-news-sheet__title","Una novedad sobre tu pedido");title.id="trackingNewsTitle";
+ put(panel,node("div","tracking-news-handle"),head,title);
+ if(active)panel.append(node("p","tracking-news-label","Incidencia logística activa"));
+ if(latest)panel.append(put(node("div","tracking-news-content"),node("time","",stamp(latest.createdAt)),node("p","tracking-news-text",latest.body)));
+ if(active&&!latest)panel.append(put(node("div","tracking-news-content"),node("time","",stamp(g.incident.openedAt)),node("p","tracking-news-text","Hay una incidencia en tu envío. Estamos trabajando para continuar con el proceso logístico.")));
+ if(!active&&!latest)return;
+ panel.append(put(node("div","tracking-news-info"),node("span","tracking-news-info__icon","ⓘ"),node("p","","Podés consultar las próximas novedades desde el seguimiento de tu pedido.")));
+ const understood=button("Entendido","tracking-news-understood",()=>d.close());understood.autofocus=true;panel.append(understood);
+ const support=node("a","tracking-news-support","Contactar con soporte");support.href="/pages/soporte";panel.append(support);
+ const wasOpen=d.open;d.replaceChildren(panel);
+ if(open&&!wasOpen&&typeof d.showModal==="function"){lastDialogTrigger=trigger||document.activeElement;d.showModal();}
+ else if(wasOpen)understood.focus({preventScroll:true});
+}
+function buildNotice(g){
+ const active=g.incident?.state==="active",latest=g.observations[0];
+ if(!active&&!latest)return null;
+ const a=node("aside","tracking-news-alert");
+ a.setAttribute("aria-label","Novedad importante sobre tu pedido");
+ put(a,put(node("div","tracking-news-alert__head"),warningIcon(),node("h2","","Novedad importante")),node("p","",active?"Hay una incidencia activa en el envío de tu pedido.":"Hay una actualización importante sobre tu envío."));
+ const trigger=button("Ver novedad  ›","tracking-news-open",()=>drawNewsDialog(g,trigger,true));a.append(trigger);return a;
+}
+function historyRows(g){
+ const result=g.observations.map(n=>({title:"Novedad logística",body:n.body,at:n.createdAt,type:"news"}));
+ if(g.incident){
+  result.push({title:"Incidencia registrada",body:"Se registró una incidencia en el proceso logístico de tu pedido.",at:g.incident.openedAt,type:"incident"});
+  if(g.incident.state==="resolved")result.push({title:"Incidencia resuelta",body:"La incidencia logística fue resuelta.",at:g.incident.resolvedAt,type:"resolved"});
+ }
+ return result.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+}
+
 function showState(state){
+  closeNews();if(refreshButton)refreshButton.hidden=true;
   els.results?.replaceChildren();
   if(els.results)els.results.hidden=true;
   if(els.empty){els.empty.hidden=false;els.empty.dataset.trackingState=state.toLowerCase();}
@@ -122,7 +167,7 @@ function showFound(result){
   }
   if(g.lifecycleStatus==="delivered"&&g.deliveredAt)
     first.body.append(node("p","tracking-public-note","Entrega registrada: "+stamp(g.deliveredAt)));
-  slot(first.body,"status");
+
   const second=card("Información del envío",g.updatedAt,"shipment");
   const facts=node("dl","tracking-data-list");
   const promise=g.promiseLabel||(g.deliveryMinDays!==null&&g.deliveryMaxDays!==null?
@@ -135,18 +180,21 @@ function showFound(result){
     const link=node("a","tracking-safe-link","Consultar con el transportista");
     link.href=g.trackingUrl;link.target="_blank";link.rel="noopener noreferrer";second.body.append(link);
   }
-  slot(second.body,"shipment");
+
   const third=card("Actualizaciones del envío",g.updatedAt,"updates");
-  if(publicNotes.length){
+  const rows=historyRows(g);
+  if(rows.length){
     const ul=node("ul","tracking-public-notes");ul.setAttribute("role","list");
-    for(const note of publicNotes){
-      ul.append(put(node("li",""),node("span","",note.body),node("small","",stamp(note.createdAt))));
+    for(const note of rows){
+      const icon=put(node("span","tracking-news-history-icon "+(note.type==="resolved"?"is-resolved":"")),note.type==="resolved"?node("span","","✓"):warningIcon());
+      const li=put(node("li","tracking-news-history-row"),icon,put(node("div","tracking-news-history-text"),node("small","",stamp(note.at)),node("strong","",note.title),node("span","",note.body)));
+      ul.append(li);
     }
     third.body.classList.add("tracking-result-card__body--flush");
     third.body.append(ul);
     if(g.hasMoreObservations)third.body.append(node("p","tracking-public-note","Hay actualizaciones anteriores disponibles."));
   }else third.body.append(node("p","tracking-public-note","Todavía no hay mensajes públicos adicionales."));
-  slot(third.body,"updates");
+
   const fourth=card("Ayuda",g.updatedAt,"help");
   fourth.body.classList.add("tracking-result-card__body--flush");
   // SDS-LOG-02: exact INDUMENTARY action sequence. Only safe referrals:
@@ -166,12 +214,20 @@ function showFound(result){
     actions.append(link);
   }
   fourth.body.append(actions);
-  slot(fourth.body,"support");
-  els.results?.replaceChildren(first.article,second.article,third.article,fourth.article);
+
+  const notice=buildNotice(g);
+  els.results?.replaceChildren(...[notice,first.article,second.article,third.article,fourth.article].filter(Boolean));
+  const attention=g.incident?.state==="active"?g.incident.openedAt:"";
+  const key=JSON.stringify([attention,publicNotes[0]?.createdAt||"",publicNotes[0]?.body||""]);
+  const shouldOpen=!!notice&&key!==lastAttention;
+  lastAttention=key;
+  if(!notice)closeNews();
+  else if(shouldOpen&&!els.drawer?.classList.contains("is-open")||dialog?.open)drawNewsDialog(g,notice.querySelector(".tracking-news-open"),shouldOpen&&!els.drawer?.classList.contains("is-open"));
+  if(refreshButton)refreshButton.hidden=false;
   if(els.results)els.results.hidden=false;
   if(els.empty)els.empty.hidden=true;
   if(els.help)els.help.hidden=true;
-  if(els.status)els.status.textContent="Consulta comercial de prueba realizada correctamente.";
+  if(els.status)els.status.textContent="Consulta comercial de prueba realizada correctamente." ;
 }
 function setDrawer(isOpen){
   els.drawer?.classList.toggle("is-open",isOpen);
@@ -195,58 +251,40 @@ document.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&els.drawer?.classList.contains("is-open"))setDrawer(false);
 });
 els.unknown?.addEventListener("click",()=>{window.location.assign("/pages/soporte");});
-// Attach listeners before enabling input. No named successful control or URL credential.
-function setReady(){
-  if(els.input){els.input.value="";els.input.disabled=!adapter.enabled;els.input.setAttribute("aria-invalid","false");}
-  if(els.submit)els.submit.disabled=!adapter.enabled;
-  els.form?.setAttribute("aria-busy","false");
-  showState(adapter.enabled?"EMPTY":"UNAVAILABLE");
-}
-function clearSensitive(){
-  generation++;
-  pendingController?.abort();
-  pendingController=null;
-  loading=false;
-  setReady();
-}
-els.input?.addEventListener("input",()=>{
-  if(!loading){els.input.setAttribute("aria-invalid","false");showState("EMPTY");}
-});
-els.form?.addEventListener("submit",async event=>{
-  event.preventDefault();
-  if(loading||!adapter.enabled)return;
-  const reference=normalizeReference(els.input?.value||"");
-  if(els.input)els.input.value="";
-  if(!reference){
-    els.input?.setAttribute("aria-invalid","true");
-    showState("NOT_FOUND");return;
+// One in-memory reference per successful lookup. No storage or query credentials.
+function setReady(){if(els.input){els.input.value="";els.input.disabled=!adapter.enabled;els.input.setAttribute("aria-invalid","false");}if(els.submit)els.submit.disabled=!adapter.enabled;els.form?.setAttribute("aria-busy","false");showState(adapter.enabled?"EMPTY":"UNAVAILABLE");}
+function resetTracking(){generation++;pendingController?.abort();pendingController=null;loading=false;stopTimer();activeReference=null;lastData="";lastAttention="";if(refreshButton)refreshButton.disabled=false;}
+function clearSensitive(){resetTracking();setReady();}
+els.input?.addEventListener("input",()=>{resetTracking();els.input.setAttribute("aria-invalid","false");els.input.disabled=!adapter.enabled;els.submit.disabled=!adapter.enabled;els.form?.setAttribute("aria-busy","false");showState("EMPTY");});
+async function performLookup(reference,initial){
+ if(loading||!adapter.enabled||!reference)return;
+ stopTimer();
+ const current=++generation,controller=new AbortController();pendingController=controller;loading=true;
+ if(initial){if(els.input)els.input.disabled=true;if(els.submit)els.submit.disabled=true;showState("LOADING");}
+ if(refreshButton)refreshButton.disabled=true;
+ els.form?.setAttribute("aria-busy","true");
+ const timer=setTimeout(()=>controller.abort(),15000);
+ try{
+  const result=await adapter.lookup(reference,{signal:controller.signal});
+  if(current!==generation)return;
+  if(controller.signal.aborted||result.status!=="FOUND"){
+   activeReference=null;lastData="";lastAttention="";showState(controller.signal.aborted?"ERROR":result.status);return;
   }
-  const current=++generation;
-  const controller=new AbortController();
-  pendingController=controller;
-  loading=true;
-  if(els.input){els.input.disabled=true;els.input.setAttribute("aria-invalid","false");}
-  if(els.submit)els.submit.disabled=true;
-  els.form?.setAttribute("aria-busy","true");
-  showState("LOADING");
-  const timer=setTimeout(()=>controller.abort(),15000);
-  try{
-    const result=await adapter.lookup(reference,{signal:controller.signal});
-    if(current!==generation)return;
-    if(controller.signal.aborted){showState("ERROR");return;}
-    if(result.status==="FOUND")showFound(result);
-    else showState(result.status);
-  }catch{if(current===generation)showState("ERROR");}
-  finally{
-    clearTimeout(timer);
-    if(current===generation){
-      pendingController=null;loading=false;
-      if(els.input)els.input.disabled=false;
-      if(els.submit)els.submit.disabled=false;
-      els.form?.setAttribute("aria-busy","false");
-    }
-  }
+  activeReference=reference;const key=JSON.stringify(result.projection);
+  if(key!==lastData){lastData=key;showFound(result);}
+  else if(els.status)els.status.textContent="Consulta comercial de prueba realizada correctamente.";
+ }catch{if(current===generation){activeReference=null;lastData="";lastAttention="";showState("ERROR");}}
+ finally{clearTimeout(timer);if(current===generation){pendingController=null;loading=false;if(els.input)els.input.disabled=!adapter.enabled;if(els.submit)els.submit.disabled=!adapter.enabled;if(refreshButton)refreshButton.disabled=false;els.form?.setAttribute("aria-busy","false");scheduleRefresh();}}
+}
+els.form?.addEventListener("submit",event=>{
+ event.preventDefault();if(loading||!adapter.enabled)return;
+ const reference=normalizeReference(els.input?.value||"");
+ resetTracking();if(els.input)els.input.value="";
+ if(!reference){els.input?.setAttribute("aria-invalid","true");showState("NOT_FOUND");return;}
+ els.input?.setAttribute("aria-invalid","false");performLookup(reference,true);
 });
+refreshButton?.addEventListener("click",()=>{if(activeReference)performLookup(activeReference,false);});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopTimer();else if(activeReference&&!loading)performLookup(activeReference,false);});
 window.addEventListener("pagehide",clearSensitive);
 window.addEventListener("pageshow",event=>{if(event.persisted)clearSensitive();});
 setReady();
