@@ -12,15 +12,17 @@ const adapter=createPublicTrackingAdapter({
  endpoint:"https://bnatbusjdomvnsurgtja.supabase.co/functions/v1/sds-log-public-v1",
  publicInstallationKey:root?.dataset.trackingInstallation||""
 });
-// Email deep link uses the existing SDS reference, never a query parameter.
+// MAIL-01-A1: accept the existing canonical SDS fragment on startup and
+// later same-document navigation. Never store or put the reference in a query.
 function consumeMailReference(){
  const fragment=window.location.hash;
  if(!fragment.startsWith("#sds="))return null;
- try{
-  history.replaceState(history.state,"",window.location.pathname+window.location.search);
-  const raw=fragment.slice(5);
-  return /^SDS-[0-9A-F]{4}(-[0-9A-F]{4}){4}$/.test(raw)?normalizeReference(raw):null;
- }catch{return null;}
+ const raw=fragment.slice(5);
+ let decoded="";
+ try{decoded=decodeURIComponent(raw);}catch{}
+ try{history.replaceState(history.state,"",window.location.pathname+window.location.search);}
+ catch{return null;}
+ return /^SDS-[0-9A-F]{4}(-[0-9A-F]{4}){4}$/.test(decoded)?normalizeReference(decoded):null;
 }
 const STATES=["received","dispatched","in_transit","delivered"];
 const TEXT={
@@ -288,12 +290,30 @@ els.form?.addEventListener("submit",event=>{
  if(!reference){els.input?.setAttribute("aria-invalid","true");showState("NOT_FOUND");return;}
  els.input?.setAttribute("aria-invalid","false");performLookup(reference,true);
 });
-document.addEventListener("visibilitychange",()=>{if(document.hidden)stopTimer();else if(activeReference&&!loading)performLookup(activeReference,false);});
+// A redirected email link can navigate an existing document rather than reload it.
+// The accepted fragment is consumed once; a later link replaces any pending lookup.
+function processMailReference(){
+ if(!adapter.enabled||!window.location.hash.startsWith("#sds="))return false;
+ const reference=consumeMailReference();
+ if(!reference)return false;
+ resetTracking();
+ if(els.input){els.input.value="";els.input.setAttribute("aria-invalid","false");}
+ performLookup(reference,true);
+ return true;
+}
+window.addEventListener("hashchange",processMailReference);
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){stopTimer();return;}
+ if(processMailReference())return;
+ if(activeReference&&!loading)performLookup(activeReference,false);
+});
 window.addEventListener("pagehide",clearSensitive);
-window.addEventListener("pageshow",event=>{if(event.persisted)clearSensitive();});
+window.addEventListener("pageshow",event=>{
+ if(event.persisted)clearSensitive();
+ processMailReference();
+});
 setReady();
-const mailReference=consumeMailReference();
-if(mailReference&&adapter.enabled)performLookup(mailReference,true);
+processMailReference();
 
 })();
 })();
