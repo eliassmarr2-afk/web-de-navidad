@@ -69,21 +69,29 @@ function card(title,updatedAt,area){
 }
 
 let activeReference=null, refreshTimer=null, lastData="", lastAttention="", lastActiveIncident="", dialog=null, lastDialogTrigger=null;
-const refreshButton=by("trackingRefresh");
 function stopTimer(){clearTimeout(refreshTimer);refreshTimer=null;}
 function scheduleRefresh(){stopTimer();if(activeReference&&!loading&&!document.hidden)refreshTimer=setTimeout(()=>performLookup(activeReference,false),30000);}
 function button(label,cls,fn){const b=node("button",cls,label);b.type="button";b.addEventListener("click",fn);return b;}
 function warningIcon(){const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.7");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");const path=document.createElementNS(svg.namespaceURI,"path");path.setAttribute("d","M10.3 4.4 2.8 18a1.7 1.7 0 0 0 1.5 2.5h15.4a1.7 1.7 0 0 0 1.5-2.5L13.5 4.4a1.8 1.8 0 0 0-3.2 0ZM12 9v4m0 3.5h.01");svg.append(path);return svg;}
-function closeNews(){if(dialog?.open)dialog.close();}
+function closeNews(){if(dialog?.open)dialog.close();if(dialog)dialog.replaceChildren();}
+// No explicit incident-to-note foreign key exists in 02C. A resolution closes
+// the active presentation of public notes at or before its timestamp; history is untouched.
+function currentPublicNotes(g){
+ const notes=Array.isArray(g.observations)?g.observations:[];
+ const cutoff=g.incident?.state==="resolved"?Date.parse(g.incident.resolvedAt):null;
+ return cutoff===null?notes:notes.filter(n=>Date.parse(n.createdAt)>cutoff);
+}
 function createNewsDialog(){
  if(dialog)return dialog;
  const d=node("dialog","tracking-news-sheet");d.id="trackingNewsSheet";d.setAttribute("aria-labelledby","trackingNewsTitle");
  d.addEventListener("click",e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
- d.addEventListener("close",()=>{if(lastDialogTrigger?.isConnected)lastDialogTrigger.focus({preventScroll:true});else if(els.results&&!els.results.hidden)els.results.querySelector(".tracking-news-open")?.focus({preventScroll:true});lastDialogTrigger=null;});
+ d.addEventListener("close",()=>{if(lastDialogTrigger?.isConnected)lastDialogTrigger.focus({preventScroll:true});else if(els.results&&!els.results.hidden)(els.results.querySelector(".tracking-news-open")||els.input)?.focus({preventScroll:true});lastDialogTrigger=null;});
  root.append(d);dialog=d;return d;
 }
 function drawNewsDialog(g,trigger,open){
- const d=createNewsDialog(),active=g.incident?.state==="active",latest=g.observations[0];
+ const active=g.incident?.state==="active",latest=currentPublicNotes(g)[0];
+ if(!active&&!latest){closeNews();return;}
+ const d=createNewsDialog();
  const panel=node("div","tracking-news-sheet__panel");
  const head=put(node("div","tracking-news-sheet__head"),put(node("span","tracking-news-icon"),warningIcon()),button("×","tracking-news-close",()=>d.close()));
  head.lastChild.setAttribute("aria-label","Cerrar novedad");
@@ -92,7 +100,6 @@ function drawNewsDialog(g,trigger,open){
  if(active)panel.append(node("p","tracking-news-label","Incidencia logística activa"));
  if(latest)panel.append(put(node("div","tracking-news-content"),node("time","",stamp(latest.createdAt)),node("p","tracking-news-text",latest.body)));
  if(active&&!latest)panel.append(put(node("div","tracking-news-content"),node("time","",stamp(g.incident.openedAt)),node("p","tracking-news-text","Hay una incidencia en tu envío. Estamos trabajando para continuar con el proceso logístico.")));
- if(!active&&!latest)return;
  panel.append(put(node("div","tracking-news-info"),node("span","tracking-news-info__icon","ⓘ"),node("p","","Podés consultar las próximas novedades desde el seguimiento de tu pedido.")));
  const understood=button("Entendido","tracking-news-understood",()=>d.close());understood.autofocus=true;panel.append(understood);
  const support=node("a","tracking-news-support","Contactar con soporte");support.href="/pages/soporte";panel.append(support);
@@ -101,7 +108,7 @@ function drawNewsDialog(g,trigger,open){
  else if(wasOpen)understood.focus({preventScroll:true});
 }
 function buildNotice(g){
- const active=g.incident?.state==="active",latest=g.observations[0];
+ const active=g.incident?.state==="active",latest=currentPublicNotes(g)[0];
  if(!active&&!latest)return null;
  const a=node("aside","tracking-news-alert");
  a.setAttribute("aria-label","Novedad importante sobre tu pedido");
@@ -118,7 +125,7 @@ function historyRows(g){
 }
 
 function showState(state){
-  closeNews();if(refreshButton)refreshButton.hidden=true;
+  closeNews();
   els.results?.replaceChildren();
   if(els.results)els.results.hidden=true;
   if(els.empty){els.empty.hidden=false;els.empty.dataset.trackingState=state.toLowerCase();}
@@ -156,7 +163,7 @@ function showFound(result){
   first.body.append(timeline);
   // BC-02 supplies PUBLIC observation bodies; the most recent may be rendered
   // under the operator-facing label “Mensaje de logística” without inventions.
-  const publicNotes=Array.isArray(g.observations)?g.observations:[];
+  const publicNotes=currentPublicNotes(g);
   if(publicNotes.length){
     const latest=publicNotes[0];
     const message=put(node("section","tracking-public-message"),
@@ -224,7 +231,6 @@ function showFound(result){
   if(els.results)els.results.hidden=false;
   if(!notice)closeNews();
   else if((shouldOpen&&!els.drawer?.classList.contains("is-open"))||dialog?.open)drawNewsDialog(g,notice.querySelector(".tracking-news-open"),shouldOpen&&!els.drawer?.classList.contains("is-open"));
-  if(refreshButton)refreshButton.hidden=false;
   if(els.results)els.results.hidden=false;
   if(els.empty)els.empty.hidden=true;
   if(els.help)els.help.hidden=true;
@@ -254,7 +260,7 @@ document.addEventListener("keydown",event=>{
 els.unknown?.addEventListener("click",()=>{window.location.assign("/pages/soporte");});
 // One in-memory reference per successful lookup. No storage or query credentials.
 function setReady(){if(els.input){els.input.value="";els.input.disabled=!adapter.enabled;els.input.setAttribute("aria-invalid","false");}if(els.submit)els.submit.disabled=!adapter.enabled;els.form?.setAttribute("aria-busy","false");showState(adapter.enabled?"EMPTY":"UNAVAILABLE");}
-function resetTracking(){generation++;pendingController?.abort();pendingController=null;loading=false;stopTimer();activeReference=null;lastData="";lastAttention="";lastActiveIncident="";if(refreshButton)refreshButton.disabled=false;}
+function resetTracking(){generation++;pendingController?.abort();pendingController=null;loading=false;stopTimer();activeReference=null;lastData="";lastAttention="";lastActiveIncident="";}
 function clearSensitive(){resetTracking();setReady();}
 els.input?.addEventListener("input",()=>{resetTracking();els.input.setAttribute("aria-invalid","false");els.input.disabled=!adapter.enabled;els.submit.disabled=!adapter.enabled;els.form?.setAttribute("aria-busy","false");showState("EMPTY");});
 async function performLookup(reference,initial){
@@ -262,7 +268,6 @@ async function performLookup(reference,initial){
  stopTimer();
  const current=++generation,controller=new AbortController();pendingController=controller;loading=true;
  if(initial){if(els.input)els.input.disabled=true;if(els.submit)els.submit.disabled=true;showState("LOADING");}
- if(refreshButton)refreshButton.disabled=true;
  els.form?.setAttribute("aria-busy","true");
  const timer=setTimeout(()=>controller.abort(),15000);
  try{
@@ -275,7 +280,7 @@ async function performLookup(reference,initial){
   if(key!==lastData){lastData=key;showFound(result);}
   else if(els.status)els.status.textContent="Consulta comercial de prueba realizada correctamente.";
  }catch{if(current===generation){activeReference=null;lastData="";lastAttention="";showState("ERROR");}}
- finally{clearTimeout(timer);if(current===generation){pendingController=null;loading=false;if(els.input)els.input.disabled=!adapter.enabled;if(els.submit)els.submit.disabled=!adapter.enabled;if(refreshButton)refreshButton.disabled=false;els.form?.setAttribute("aria-busy","false");scheduleRefresh();}}
+ finally{clearTimeout(timer);if(current===generation){pendingController=null;loading=false;if(els.input)els.input.disabled=!adapter.enabled;if(els.submit)els.submit.disabled=!adapter.enabled;els.form?.setAttribute("aria-busy","false");scheduleRefresh();}}
 }
 els.form?.addEventListener("submit",event=>{
  event.preventDefault();if(loading||!adapter.enabled)return;
@@ -284,7 +289,6 @@ els.form?.addEventListener("submit",event=>{
  if(!reference){els.input?.setAttribute("aria-invalid","true");showState("NOT_FOUND");return;}
  els.input?.setAttribute("aria-invalid","false");performLookup(reference,true);
 });
-refreshButton?.addEventListener("click",()=>{if(activeReference)performLookup(activeReference,false);});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)stopTimer();else if(activeReference&&!loading)performLookup(activeReference,false);});
 window.addEventListener("pagehide",clearSensitive);
 window.addEventListener("pageshow",event=>{if(event.persisted)clearSensitive();});
