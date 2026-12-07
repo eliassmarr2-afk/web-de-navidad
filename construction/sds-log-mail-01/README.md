@@ -10,3 +10,12 @@ This branch carries the storefront half of the logistics email access flow.
 - The email template and server-side event/worker design are documented in the companion repository [protocol-data-v2](https://github.com/eliassmarr2-afk/protocol-data-v2/tree/construction/sds-log-mail-01/construction/sds-log-mail-01).
 
 **Release order:** deploy database migration and logistics worker V47; publish only this one JavaScript asset into the existing R2 theme; test one email and the real click; enable new-order event creation only after acceptance. No Conversations code, assets, backend, or Brevo integration are modified.
+
+## Estado del despliegue — 07/12/2026
+
+- El asset de esta rama contiene el receptor automático `#sds=`, pero todavía no se publicó en el tema R2. El tema publicado conserva el seguimiento manual funcionando.
+- El backend logístico recibió la migración de `received` y el worker V47; la integración Brevo logística permanece configurada y deshabilitada para envíos generales.
+- Parser del enlace: 4/4 PASS en GitHub Actions: https://github.com/eliassmarr2-afk/web-de-navidad/actions/runs/47894886386
+- La prueba Playwright `email-link-browser.test.mjs` está preparada para correr una vez publicado el asset. Debe confirmar carga automática en 390px y 1440px, una única consulta y limpieza del fragmento.
+- No se cambió CSS, layout, plantilla, página, endpoint ni diseño aprobado. El cambio de storefront se limita a `assets/sds-tracking-preview.js`.
+- La publicación se realizará sobre el tema MAIN R2 existente, guardando únicamente ese archivo. No se publicará el tema LAB ni se tocará Conversaciones.
