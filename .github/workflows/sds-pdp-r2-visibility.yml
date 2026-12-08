@@ -1,0 +1,19 @@
+name: SDS PDP R2 visibility audit
+on:
+  push:
+    branches: [docs/estructura-landings-r1]
+    paths: ['.github/workflows/sds-pdp-r2-visibility.yml','audits/sds-pdp-r2-visibility.test.mjs']
+permissions:
+  contents: read
+jobs:
+  read-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - run: npx playwright install chromium --with-deps
+      - run: node audits/sds-pdp-r2-visibility.test.mjs
