@@ -1,0 +1,11 @@
+# SDS-PDP-R2-VIS-01 — Refuerzo comercial
+08/12/2026. Operador aprobó avanzar después de auditoría pública 48079611562 PASS; su navegador normal mostraba badge pero no estrellas. Causa específica de esa sesión no reproducida.
+R2 MAIN 191953535175. Preflight 5/5 MD5 exacto. Cambios solo en:
+- sections/sds-native-product.liquid: cinco glifos nativos de contorno sin SVG; relleno proporcional solo si existe rating real válido (escala positiva, valor positivo no superior a escala). Conserva texto Sin valoraciones y badge por metafield.
+- assets/sds-product-r1.css: tamaño 15px/12px compacto, verde existente, relleno recortado.
+- snippets/sds-product-stories.liquid: imagen poster independiente cuando existe URL Shopify; enlaces MP4 y controles conservados.
+- assets/sds-stories.css: poster visible si no hay reproducción; video por encima solo en estado playing.
+- assets/sds-stories.js: marca de playing y retirada en pausa, espera, error, fin, desmontaje mediante pause existente. Conserva guardas de autoplay, ahorro de datos, movimiento reducido, modal y accesibilidad.
+Exactos anchors y reversión en audits/sds-pdp-r2-vis-01/patch.json, commit e3b6662b098838bc3124b55746d434dec2e29139.
+Readback de edición MD5: section 1960a499172f82c431d2727669c83e23; rail CSS 5c667d4b32ecbebc302a622dd3fc5183; stories snippet 810dae876e0cdf0306ceda5851a59607; stories CSS b58be53862a5df142ac720bab794408a; stories JS 197cf4499eff8e64103408a9b1ed85f5. Capturas solicitadas 1440 y 390, herramienta devolvió metadatos sin imagen inspeccionable ni URL compartible. theme_commit 8671958ebc6c84b06085220cb975c102eb5f1745, pending=[], pushErrors=[], awaitingPublish exactamente cinco archivos. GraphQL posterior sigue devolviendo hashes públicos originales; la versión pública no cambió. Preguntas, tabs y layout conservan hashes de auditoría. No afirmar aceptación visual nueva ni reproducción real hasta publicación y prueba física. No reseñas externas importadas, no datos falsos, no cambios en checkout, logística, Conversaciones, Brevo, Web Push, Cron.
+Próxima puerta: autorización explícita de publicación R2 y comprobación pública en Chrome normal y repetición de CI adaptada a glifos.
