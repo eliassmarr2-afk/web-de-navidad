@@ -1,0 +1,26 @@
+{
+  "before": "        {% if commercial_rating != blank %}\n          <span class=\"sds-commercial-rail__rating\" aria-label=\"Valoración {{ commercial_rating.rating }} de {{ commercial_rating.scale_max }}\"><span class=\"sds-commercial-rail__stars\" aria-hidden=\"true\">{% for i in (1..5) %}<svg viewBox=\"0 0 24 24\"><path d=\"m12 2 3 6.2 6.8 1-4.9 4.8 1.2 6.8-6.1-3.2-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1Z\"/></svg>{% endfor %}</span>{{ commercial_rating.rating }}</span>\n        {% else %}\n          <span class=\"sds-commercial-rail__rating sds-commercial-rail__rating--empty\"><span class=\"sds-commercial-rail__stars\" aria-hidden=\"true\">{% for i in (1..5) %}<svg viewBox=\"0 0 24 24\"><path d=\"m12 2 3 6.2 6.8 1-4.9 4.8 1.2 6.8-6.1-3.2-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1Z\"/></svg>{% endfor %}</span><span class=\"sds-commercial-rail__rating-empty-label\">Sin valoraciones</span></span>\n        {% endif %}",
+  "after": "        {% assign rating_scale = commercial_rating.scale_max | plus: 0 %}\n        {% assign rating_value = commercial_rating.rating | plus: 0 %}\n        {% if commercial_rating != blank and rating_scale > 0 and rating_value > 0 and rating_value <= rating_scale %}\n          {% assign rating_five = rating_value | times: 5.0 | divided_by: rating_scale %}\n          <span class=\"sds-commercial-rail__rating\" aria-label=\"Valoración {{ rating_value }} de {{ rating_scale }}\"><span class=\"sds-commercial-rail__stars\" aria-hidden=\"true\">{% for i in (1..5) %}{% assign offset = i | minus: 1 %}{% assign fill = rating_five | minus: offset | times: 100 | at_least: 0 | at_most: 100 %}<span class=\"sds-commercial-rail__star\">☆<span class=\"sds-commercial-rail__star-fill\" style=\"--sds-rating-fill:{{ fill }}%\">★</span></span>{% endfor %}</span>{{ rating_value }}</span>\n        {% else %}\n          <span class=\"sds-commercial-rail__rating sds-commercial-rail__rating--empty\"><span class=\"sds-commercial-rail__stars\" aria-hidden=\"true\">{% for i in (1..5) %}<span class=\"sds-commercial-rail__star\">☆</span>{% endfor %}</span><span class=\"sds-commercial-rail__rating-empty-label\">Sin valoraciones</span></span>\n        {% endif %}",
+  "railCss": "\n/* SDS-PDP-R2-VIS-01: native glyphs, independent of SVG icon rendering. */\n.sds-pdp.christmas-product-v2 .sds-commercial-rail__star{position:relative;display:block;flex:none;width:15px;height:15px;font:normal 15px/15px Arial,sans-serif;text-align:center;color:var(--sds-rail-green,#008744);white-space:nowrap}\n.sds-pdp.christmas-product-v2 .sds-commercial-rail__star-fill{position:absolute;top:0;left:0;width:var(--sds-rating-fill,0%);overflow:hidden;text-align:left;white-space:nowrap}\n@media(max-width:360px){.sds-pdp.christmas-product-v2 .sds-commercial-rail__star{width:12px;height:12px;font-size:12px;line-height:12px}}\n",
+  "storyLine": "        <video data-sds-story-preview muted loop playsinline preload=\"none\" disablepictureinpicture tabindex=\"-1\" aria-hidden=\"true\"{% if poster_url != blank %} poster=\"{{ poster_url | escape }}\"{% endif %}></video>",
+  "storyInsert": "        {% if poster_url != blank %}<img class=\"sds-stories__poster\" src=\"{{ poster_url | escape }}\" alt=\"\" loading=\"lazy\" decoding=\"async\" width=\"360\" height=\"640\" aria-hidden=\"true\">{% endif %}",
+  "storiesCss": "\n/* SDS-PDP-R2-VIS-01: a real image remains visible even if autoplay is blocked. */\n.sds-pdp .sds-stories__card .sds-stories__poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}\n.sds-pdp .sds-stories__card:has(.sds-stories__poster) video{position:relative;opacity:0}\n.sds-pdp .sds-stories__card.is-preview-playing video{opacity:1}\n",
+  "errorLine": "    entry.video?.addEventListener(\"error\",()=>{entry.failed=true;pause(entry);},{signal});",
+  "jsInsert": "    entry.video?.addEventListener(\"playing\",()=>{if(entry.wanted&&playAllowed())entry.card.classList.add(\"is-preview-playing\");},{signal});\n    for(const event of [\"pause\",\"waiting\",\"stalled\",\"emptied\",\"error\",\"ended\"])entry.video?.addEventListener(event,()=>entry.card.classList.remove(\"is-preview-playing\"),{signal});",
+  "pauseLine": "    entry.wanted=false;entry.generation++;",
+  "newPause": "    entry.wanted=false;entry.generation++;\n    entry.card.classList.remove(\"is-preview-playing\");",
+  "paths": [
+    "sections/sds-native-product.liquid",
+    "assets/sds-product-r1.css",
+    "snippets/sds-product-stories.liquid",
+    "assets/sds-stories.css",
+    "assets/sds-stories.js"
+  ],
+  "expected": [
+    "8e5cdbbaac572b75e3f565da0a51f66d",
+    "48389a4b5510860c839d21b4081dfe0e",
+    "6723194295432b2f9fe7b999a74690fc",
+    "be21f5b6d800ee020e0426f9f59ec503",
+    "fa13f9739389889a2b017ff1ca541a05"
+  ]
+}
