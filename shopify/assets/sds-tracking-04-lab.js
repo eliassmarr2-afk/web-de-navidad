@@ -1,11 +1,13 @@
-// Synthetic preview ONLY. No real requests or customer data.
+// Unpublished acceptance only: synthetic mode or canonical public V2 lookup.
 (()=>{"use strict";
  const real=globalThis.SDSLogisticsPublicV2;if(!real)return;
  const theme=globalThis.Shopify?.theme;
- const gate=String(theme?.id)==="191621038279"&&String(theme?.role).toLowerCase()==="unpublished"&&new URL(location.href).searchParams.get("sds_log_04")==="1";
+ const mode=new URL(location.href).searchParams.get("sds_log_04");
+ const gate=String(theme?.id)==="191621038279"&&String(theme?.role).toLowerCase()==="unpublished"&&location.origin==="https://santadelsur.store"&&(mode==="1"||mode==="real");
  const fixture="SDS-AAAA-BBBB-CCCC-DDDD-EEEE";
  const wrap=(config)=>{
   if(!gate)return Object.freeze({enabled:false,lookup:async()=>({status:"UNAVAILABLE"})});
+  if(mode==="real")return real.createAdapter(config);
   const native=real.createAdapter(config,{fetchImpl:async(url,opts)=>{
    const req=JSON.parse(opts.body);
    if(req.tracking_reference!==fixture)return new Response("{}",{status:404});
